@@ -84,6 +84,7 @@ async function boot() {
 
   wireUI();
   const tag = readTag();
+  if (tag && /^(design|drawings?|op-?ashig)$/i.test(tag.raw)) { location.replace(`design.html${location.hash}`); return; }
   const id = resolve(state.index, tag?.raw) || 'overview';
   const fromNfc = !!tag && id !== 'overview';
   select('overview', { push: false, instant: true, quiet: true });
@@ -658,7 +659,8 @@ function openStops() {
   const nfc = state.nodes.filter((n) => n.kind === 'nfc');
   const other = state.nodes.filter((n) => n.kind === 'stop');
   $('stopsList').innerHTML = `<p class="stops-sub">NFC tags on the rail</p>${stopCardsHTML(nfc)}<p class="stops-sub">More stops</p>${stopCardsHTML(other)}
-    <p class="stops-sub">Whole mine</p><div class="stop-cards"><button class="stop-card" type="button" data-go="overview"><span class="n">⌂</span><span><b>Overview</b><small>Mine plan, annual volumes and total cost</small></span><span class="go">›</span></button></div>`;
+    <p class="stops-sub">Whole mine</p><div class="stop-cards"><button class="stop-card" type="button" data-go="overview"><span class="n">⌂</span><span><b>Overview</b><small>Mine plan, annual volumes and total cost</small></span><span class="go">›</span></button>
+    <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>Mine design in 3D</b><small>The six sheets of the design drawing, rebuilt in 3D</small></span><span class="go">›</span></a></div>`;
   $('stopsMenu').hidden = false;
   $('stopsClose').focus();
 }

@@ -9,7 +9,10 @@ Two ways to play with it:
 - **Tap a machine** (truck, shovel, backhoe, dragline, dozer, drill, light tower or pole). A card says what it is, what it is doing right now (for example "Waiting in line at the excavator") and its numbers from the workbook, with a button to its stop. Trucks can be followed with the camera.
 - **Try it** (top bar) has three sliders: time of day (the lights come on at dusk), number of dump trucks and truck speed. The trucks on screen change at once, and the trip time, fleet output and cost per m³ are worked out again with the formulas of the Dump truck selection sheet (DUMP SONGOLT, cells L59–L65). With the workbook's own inputs the app gets the workbook's own results; `tools/build_data.py` checks this every time it runs.
 
+**Mine design in 3D** (`design.html`) walks through the six sheets of the team's AutoCAD drawing `il uurhai/tootsoo/op ashig.dwg`, one chapter per sheet: the digging and loading face passport (CAT 6040 + CAT 785C), dragline stripping with re-handling (CAT 8200), haul road lanes and width, sight distance over a crest, dumping on the internal dump, and the motor grader's work pattern. Scrolling moves the camera: first the sheet's section A-A stands in front of the model, then its plan lies on the ground seen from above, then the machines work in 3D on it. Every model is built from the sheet's own lines (both are drawn at true size in millimetres), and each sheet opens full screen as a sharp, zoomable drawing. The stops link to their sheets, and `/open-pit-nfc/design` or `?tag=design` opens the walk-through.
+
 - **Live site:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/`
+- **Design walk-through:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/design.html` (one chapter per sheet: `#face`, `#dragline`, `#lanes`, `#sight`, `#dump`, `#grader`)
 - **Tag links and deployment steps:** [NFC_LINKS.md](NFC_LINKS.md)
 
 ## What is in it
@@ -17,6 +20,9 @@ Two ways to play with it:
 | Path | What it is |
 |---|---|
 | `index.html` | The page. Loads `app/app.js`, `app/app.css`, the model and the data. |
+| `design.html` | The design walk-through. Loads `app/design.js`, `app/design.css`, `data/design.json` and the sheets. |
+| `design/sheets/*.svg` | The six drawing sheets of `op ashig.dwg` as web drawings (metres; the two Excel tables pasted into the face sheet are redrawn from their embedded workbooks). |
+| `data/design.json` | Per sheet: titles, regions and the geometry (sections, plan lines, routes, machine places) the 3D chapters are built from. |
 | `app/app.js` | Built JavaScript (Three.js + app code, one file). Rebuild with `npm run build` after changing `src/`. |
 | `app/app.css` | Styles. Mobile first; side panel on screens 900 px and wider. |
 | `model/open-pit.glb` | The print model (143,720 triangles) in real metres, coloured like the print, split into 17 named zones. 430 KB (meshopt compressed). |
@@ -24,10 +30,11 @@ Two ways to play with it:
 | `data/scene.json` | Where the moving machines, truck lanes, light towers, lamp wires and LED frame sit, measured on the print STL. |
 | `img/` | Team drawings (from the presentation), icons, social preview. |
 | `404.html` | Sends `/open-pit-nfc/<tag>` to `/open-pit-nfc/?tag=<tag>`. |
-| `src/` | App source: `main.js` (routing, pins, sheet, Try-it panel, machine cards), `viewer.js` (3D, tapping, following), `world.js` (machines, lights, time of day), `ui.js` (cards), `router.js`, `format.js`. |
+| `src/` | App source: `main.js` (routing, pins, sheet, Try-it panel, machine cards), `viewer.js` (3D, tapping, following), `world.js` (machines, lights, time of day), `ui.js` (cards), `router.js`, `format.js`; `design.js` (the design walk-through) and `machines.js` (its machines at true size). |
 | `tools/build_data.py` | Rebuilds `data/nodes.json` from the workbook and re-checks every formula. |
 | `tools/build_model.py` | Rebuilds `model/open-pit.glb` from the print STL. |
 | `tools/build_scene.py` | Rebuilds `data/scene.json` from the print STL: truck lanes on the printed roads (clear of the light poles), machine and light positions. |
+| `tools/build_design.py` | Rebuilds `design/sheets/*.svg` and `data/design.json` from `op ashig.dwg` (reads it with `tools/dwg_to_json.mjs`; draws it with `tools/dwg2svg.py`). |
 
 ## Stops and deep links
 
@@ -70,11 +77,22 @@ python3 tools/build_scene.py ~/Documents/3d.model.op.project/"il uurhai/3d.expor
 
 The moving machines: `tools/build_scene.py` makes a ground-height grid from the same STL and places every truck lane on the printed roads, checking that each lane stays on the road level and clear of the printed light poles (on the narrow ramps both directions share one lane). `src/world.js` builds the machines in the shapes used by the presentation model and animates them; on phones the machine shadows refresh every third frame, and visitors who ask their device for reduced motion see the machines standing still until they press Play in the Try-it panel. Truck timing follows the workbook: on screen each truck loads, hauls and dumps in the same proportions as the sheet's times, about 15 times faster than real life, and one excavator loads one truck at a time, so lines form when there are more trucks than it can keep busy.
 
+The design walk-through: `tools/dwg_to_json.mjs` opens the DWG with LibreDWG (the `@mlightcad/libredwg-web` WebAssembly package, a build tool only, nothing of it is on the site), and `tools/build_design.py` draws each sheet frame as SVG and pulls out the lines the 3D chapters use: the face's toe and crest, the bund, the trucks' routes and places, the road and dump sections, the grader's passes, the sight-distance profiles and the dragline's section. When the drawing changes:
+
+```bash
+npm install                    # once: esbuild, three and the DWG reader
+pip3 install olefile openpyxl  # once: for the two tables pasted into the face sheet
+python3 tools/build_design.py ~/Documents/3d.model.op.project/"il uurhai/tootsoo/op ashig.dwg"
+npm run build
+```
+
+If a sheet's lines move a lot, check its chapter in `src/design.js`: the camera views and a few hand-placed points (such as where the dump trucks turn) are set there.
+
 ## Change the app code
 
 ```bash
 npm install
-npm run build                  # writes app/app.js
+npm run build                  # writes app/app.js and app/design.js
 npm run serve                  # http://localhost:8080
 ```
 
