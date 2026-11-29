@@ -1,6 +1,7 @@
 // Open Pit Project · NFC web app. Entry point: loads data + model, wires pins, deep links and the details sheet.
 import { Vector3 } from 'three';
 import { Viewer } from './viewer.js';
+import { World } from './world.js';
 import { nodeHTML, stopCardsHTML, ICON } from './ui.js';
 import { esc } from './format.js';
 import { buildIndex, readTag, resolve, urlFor } from './router.js';
@@ -8,8 +9,9 @@ import { buildIndex, readTag, resolve, urlFor } from './router.js';
 const $ = (id) => document.getElementById(id);
 const desktop = window.matchMedia('(min-width: 900px)');
 const narrow = window.matchMedia('(max-width: 599px)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const state = { review: new URLSearchParams(window.location.search).get('review') === '1', data: null, nodes: [], byId: new Map(), index: null, current: null, viewer: null, sheet: 'peek', peekPx: 300 };
+const state = { review: new URLSearchParams(window.location.search).get('review') === '1', data: null, nodes: [], byId: new Map(), index: null, current: null, viewer: null, world: null, night: false, userNight: false, sheet: 'peek', peekPx: 300 };
 
 // ---------------------------------------------------------------- loading
 function setProgress(f, msg) {
@@ -23,14 +25,33 @@ async function fetchData() {
   return r.json();
 }
 
+async function fetchScene() {
+  const r = await fetch('data/scene.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`data/scene.json: HTTP ${r.status}`);
+  return r.json();
+}
+
 async function boot() {
   let viewer = null;
   const dataP = fetchData();
+  const sceneP = fetchScene().catch((e) => { console.warn('machines and lights unavailable', e); return null; });
   try {
     const zonesP = dataP.then((d) => Object.keys(d.model.zones));
     viewer = new Viewer($('scene'), { zones: await zonesP });
   } catch (e) {
     console.warn('3D view unavailable', e);
+  }
+  if (viewer) {
+    const sceneData = await sceneP;
+    try {
+      if (!sceneData) throw new Error('no scene data');
+      state.world = new World(viewer, sceneData, { reduced: reducedMotion.matches, mobile: viewer.mobile });
+      viewer.attachWorld(state.world);
+      window.__viewer = viewer;             // handy for checking the scene from the browser console
+    } catch (e) {
+      console.warn('machines and lights unavailable', e);
+      viewer.addBasicLights();
+    }
   }
   const data = await dataP;
   state.data = data;
@@ -144,6 +165,21 @@ function select(id, { push = true, instant = false, quiet = false } = {}) {
   }
   refreshPinLabels();
   if (!quiet) hideHint();
+  if (state.world) {                       // the lighting stop is shown at night; other stops keep the visitor's choice
+    const want = n.id === 'lighting' ? true : state.userNight;
+    if (want !== state.night) setNight(want, { auto: true });
+  }
+}
+
+function setNight(on, { auto = false } = {}) {
+  state.night = on;
+  if (!auto) state.userNight = on;
+  state.world?.setNight(on);
+  state.viewer?.requestRender();
+  const b = $('nightBtn');
+  b.setAttribute('aria-pressed', String(on));
+  b.title = on ? 'Back to daylight' : 'Night: switch on the lights';
+  b.setAttribute('aria-label', b.title);
 }
 
 // ---------------------------------------------------------------- sheet
@@ -151,6 +187,7 @@ function layoutSheet(instant = false) {
   const sheet = $('sheet');
   const v = state.viewer;
   if (desktop.matches) {
+    if (v) v.slow = false;
     sheet.style.transform = '';
     sheet.classList.remove('collapsed');
     v?.setInsets({ right: sheet.offsetWidth + 28, bottom: 0 }, instant);
@@ -161,6 +198,7 @@ function layoutSheet(instant = false) {
   const peek = Math.round(Math.min(window.innerHeight * 0.56, Math.max(170, (peekZone ? peekZone.offsetHeight : 240) + 26 + 18)));
   state.peekPx = peek;
   const visible = state.sheet === 'full' ? H : state.sheet === 'mini' ? 86 : peek;
+  if (v) v.slow = state.sheet === 'full';
   sheet.style.transform = `translateY(${H - visible}px)`;
   v?.setInsets({ right: 0, bottom: state.sheet === 'mini' ? 86 : peek }, instant);
 }
@@ -219,6 +257,8 @@ function bindSheetDrag() {
 function wireUI() {
   $('brand').addEventListener('click', () => select('overview'));
   $('stopsBtn').addEventListener('click', openStops);
+  $('nightBtn').addEventListener('click', () => setNight(!state.night));
+  if (!state.world) $('nightBtn').hidden = true;
   $('stopsClose').addEventListener('click', closeStops);
   $('stopsMenu').addEventListener('click', (e) => { if (e.target === $('stopsMenu')) closeStops(); });
   document.addEventListener('click', (e) => {

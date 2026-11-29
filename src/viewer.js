@@ -1,11 +1,16 @@
 // 3D viewer: loads the colour-coded print model, frames stops, highlights zones and projects pins.
+// Lights, machines and day/night come from world.js (attached with attachWorld).
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, MeshLambertMaterial, Color, Vector3, Vector2,
-  Raycaster, PlaneGeometry, MeshBasicMaterial, Mesh, CanvasTexture, SRGBColorSpace, Spherical, MathUtils,
+  WebGLRenderer, Scene, PerspectiveCamera, MeshStandardMaterial, Vector3, Vector2, Raycaster, SRGBColorSpace, Spherical,
+  MathUtils, ACESFilmicToneMapping, PCFSoftShadowMap, HemisphereLight, DirectionalLight, Color,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const DEG = Math.PI / 180;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -26,28 +31,35 @@ export class Viewer {
     this.lastOcclusion = 0;
     this.loop = this.loop.bind(this);
 
-    const renderer = (this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x000000, 0);
+    this.mobile = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+    const renderer = (this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.mobile ? 1.6 : 2));
     renderer.outputColorSpace = SRGBColorSpace;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFSoftShadowMap;
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(34, 1, 20, 30000);
     this.camera.position.set(0, 2600, 3300);
 
-    const hemi = new HemisphereLight(0xfff8ec, 0x8f7f66, 2.1);
-    const sun = new DirectionalLight(0xffffff, 2.3);
-    sun.position.set(-1600, 2600, 1900);
-    const fill = new DirectionalLight(0xdfe8ff, 0.55);
-    fill.position.set(1800, 900, -1500);
-    this.scene.add(hemi, sun, fill);
-
-    this.matBase = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    this.matFocus = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    // the print's colours, lit like the presentation model (lights are added by world.js)
+    this.matBase = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, metalness: 0 });
+    this.matFocus = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, metalness: 0 });
     this.dim = { value: 1, target: 1 };
     this.glow = { value: 1, target: 1 };
 
-    this.addShadow();
+    this.composer = new EffectComposer(renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new Vector2(256, 256), 0.1, 0.3, 0.95);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    this.useBloom = false;
+    this.world = null;
+    this.slow = false;
+    this.lastNow = 0;
+    this.lastRender = 0;
 
     const controls = (this.controls = new OrbitControls(this.camera, canvas));
     controls.enableDamping = true;
@@ -73,22 +85,16 @@ export class Viewer {
   on(evt, fn) { (this.listeners[evt] ||= []).push(fn); }
   emit(evt, ...a) { (this.listeners[evt] || []).forEach((f) => f(...a)); }
 
-  addShadow() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const grd = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-    grd.addColorStop(0, 'rgba(60,45,25,0.36)');
-    grd.addColorStop(0.55, 'rgba(60,45,25,0.16)');
-    grd.addColorStop(1, 'rgba(60,45,25,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
-    const tex = new CanvasTexture(c);
-    tex.colorSpace = SRGBColorSpace;
-    const m = new Mesh(new PlaneGeometry(4300, 3300), new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = -182;
-    m.renderOrder = -1;
-    this.scene.add(m);
+  attachWorld(world) { this.world = world; this.requestRender(); }
+
+  // Fallback when the machines and lights (world.js) cannot be set up: plain daylight so the model still shows.
+  addBasicLights() {
+    const hemi = new HemisphereLight(0xe1ebf5, 0x5d4e3d, 1.4);
+    const sun = new DirectionalLight(0xfff1dc, 2.6);
+    sun.position.set(1500, 2600, 1400);
+    this.scene.add(hemi, sun);
+    this.scene.background = new Color(0x26313b);
+    this.requestRender();
   }
 
   async load(url, onProgress) {
@@ -101,6 +107,7 @@ export class Viewer {
       if (!o.isMesh) return;
       o.material = this.matBase;
       o.frustumCulled = true;
+      o.castShadow = o.receiveShadow = true;
       const z = zoneOf(o) || 'other';
       o.userData.zone = z;
       if (!this.zoneMeshes.has(z)) this.zoneMeshes.set(z, []);
@@ -156,7 +163,7 @@ export class Viewer {
   setFocus(names) {
     const focus = new Set(names || []);
     for (const m of this.meshes) m.material = focus.has(m.userData.zone) ? this.matFocus : this.matBase;
-    this.dim.target = focus.size ? 0.52 : 1;     // the rest of the mine fades back
+    this.dim.target = focus.size ? 0.6 : 1;      // the rest of the mine fades back
     this.glow.target = focus.size ? 1.1 : 1;     // the stop's own zones keep their true colours, slightly lifted
     this.requestRender();
   }
@@ -250,12 +257,29 @@ export class Viewer {
 
   loop(now) {
     this.raf = 0;
+    const dt = this.lastNow ? Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000)) : 0;
+    this.lastNow = now;
     let busy = this.step(now);
     if (!this.anim && this.controls.update()) busy = true;
-    this.renderer.render(this.scene, this.camera);
+    const live = this.world ? this.world.step(dt) : false;
+    // while the details sheet covers most of a phone screen, draw the moving machines less often
+    if (live && !busy && this.slow && now - this.lastRender < 66) { this.requestRender(); return; }
+    this.lastRender = now;
+    if (this.scene.fog) {                    // keep the model clear at any zoom; only the far table fades out
+      const d = this.camera.position.distanceTo(this.controls.target);
+      this.scene.fog.near = d + 2200; this.scene.fog.far = d + 8000;
+    }
+    if (this.mobile && live && !busy) {      // phones: refresh the machines' shadows on every third frame
+      this.renderer.shadowMap.autoUpdate = false;
+      this.frameNo = (this.frameNo || 0) + 1;
+      this.renderer.shadowMap.needsUpdate = this.frameNo % 3 === 0;
+    } else this.renderer.shadowMap.autoUpdate = true;
+    if (this.useBloom) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
     this.updatePins(now, busy);
     this.emit('frame', this.camera);
-    if (busy || now < this.activeUntil) this.requestRender();
+    if (busy || live || now < this.activeUntil) this.requestRender();
+    else this.lastNow = 0;
   }
 
   updatePins(now, moving) {
@@ -313,6 +337,8 @@ export class Viewer {
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.applyViewOffset();

@@ -54,6 +54,11 @@ button { font: inherit; color: inherit; }
   cursor: pointer; font-weight: 600; font-size: 14px; justify-content: center;
 }
 .icon-btn svg { width: 20px; height: 20px; }
+.icon-btn.round { width: 40px; padding: 0; border-radius: 50%; }
+#nightBtn .i-sun { display: none; }
+#nightBtn[aria-pressed="true"] { background: rgba(27, 35, 43, .9); color: #ffd27a; }
+#nightBtn[aria-pressed="true"] .i-moon { display: none; }
+#nightBtn[aria-pressed="true"] .i-sun { display: block; }
 .compass {
   position: relative; width: 40px; height: 40px; border-radius: 50%; background: rgba(255, 255, 255, .86); box-shadow: var(--shadow);
   display: grid; place-items: center; font-size: 11px; font-weight: 800; color: var(--ink);
@@ -301,4 +306,13 @@ table.data tr.hl td { background: #fff6e0; font-weight: 700; }
 
 /* no WebGL: show a still picture of the model instead of the 3D view */
 .no3d #scene { background: url(../img/model-still.jpg) center 28% / min(96vw, 900px) auto no-repeat; }
-.no3d .compass, .no3d .hint { display: none; }
+.no3d .compass, .no3d .hint, .no3d #nightBtn { display: none; }
+
+/* what the screen adds on top of the printed model */
+.screen-note { display: block; margin-top: 8px; color: var(--muted); font-size: 13.5px; }
+@media (max-width: 420px) {
+  .brand { padding-right: 10px; gap: 8px; }
+  .brand strong { font-size: 14px; white-space: nowrap; }
+  .top-actions { gap: 6px; }
+  #stopsBtn { padding: 0 10px; }
+}

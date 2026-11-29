@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="img/apple-touch-icon.png">
 <link rel="preload" href="model/open-pit.glb" as="fetch" type="model/gltf-binary" crossorigin>
 <link rel="preload" href="data/nodes.json" as="fetch" type="application/json" crossorigin>
+<link rel="preload" href="data/scene.json" as="fetch" type="application/json" crossorigin>
 <link rel="stylesheet" href="app/app.css">
 </head>
 <body>
@@ -30,6 +31,10 @@
     </button>
     <div class="top-actions">
       <div class="compass" title="North" aria-hidden="true"><div class="rose" id="compass"><i></i><span>N</span></div></div>
+      <button class="icon-btn round" id="nightBtn" type="button" aria-pressed="false" aria-label="Night: switch on the lights" title="Night: switch on the lights">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z" fill="currentColor"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M12 2.4v2.7M12 18.9v2.7M2.4 12h2.7M18.9 12h2.7M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      </button>
       <button class="icon-btn" id="stopsBtn" type="button" aria-haspopup="dialog" aria-controls="stopsMenu" aria-label="All stops">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
         <span>Stops</span>

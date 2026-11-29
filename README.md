@@ -2,6 +2,8 @@
 
 Interactive companion to the 3D-printed model of an open-pit coal mine (course "Open-pit mining technology", independent work 1 and 2). Hold a phone to one of the four NFC pads on the printed model and this site opens with the camera flying to that part of the mine, plus a card that explains it and shows the team's calculations (tootsoo) with formulas, inputs, units and results.
 
+On screen the printed mine comes to life like the team's presentation model: dump trucks drive the printed roads, excavators load them, the dragline casts spoil, dozers push at the dump crest, and the moon button switches on the night lights (pole lamps, glowing wire, light towers, LED strips). The printed shape itself is never changed. Machines are drawn about twice their real size so they can be seen.
+
 - **Live site:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/`
 - **Tag links and deployment steps:** [NFC_LINKS.md](NFC_LINKS.md)
 
@@ -14,11 +16,13 @@ Interactive companion to the 3D-printed model of an open-pit coal mine (course "
 | `app/app.css` | Styles. Mobile first; side panel on screens 900 px and wider. |
 | `model/open-pit.glb` | The print model (143,720 triangles) in real metres, coloured like the print, split into 17 named zones. 430 KB (meshopt compressed). |
 | `data/nodes.json` | All content: one entry per stop with its tag ID, pin position, camera view, zone (mesh) names, English text and every calculation with its workbook cell. |
+| `data/scene.json` | Where the moving machines, truck lanes, light towers, lamp wires and LED frame sit, measured on the print STL. |
 | `img/` | Team drawings (from the presentation), icons, social preview. |
 | `404.html` | Sends `/open-pit-nfc/<tag>` to `/open-pit-nfc/?tag=<tag>`. |
-| `src/` | App source: `main.js` (routing, pins, sheet), `viewer.js` (3D), `ui.js` (cards), `router.js`, `format.js`. |
+| `src/` | App source: `main.js` (routing, pins, sheet), `viewer.js` (3D), `world.js` (machines, lights, day/night), `ui.js` (cards), `router.js`, `format.js`. |
 | `tools/build_data.py` | Rebuilds `data/nodes.json` from the workbook and re-checks every formula. |
 | `tools/build_model.py` | Rebuilds `model/open-pit.glb` from the print STL. |
+| `tools/build_scene.py` | Rebuilds `data/scene.json` from the print STL: truck lanes on the printed roads (clear of the light poles), machine and light positions. |
 
 ## Stops and deep links
 
@@ -56,7 +60,10 @@ The model: `tools/build_model.py` reads `il uurhai/3d.export/OpenPit_3D_Model_1-
 pip3 install numpy
 python3 tools/build_model.py ~/Documents/3d.model.op.project/"il uurhai/3d.export/OpenPit_3D_Model_1-12500_OnePiece.stl"
 # needs Node.js for the gltfpack compression step
+python3 tools/build_scene.py ~/Documents/3d.model.op.project/"il uurhai/3d.export/OpenPit_3D_Model_1-12500_OnePiece.stl"
 ```
+
+The moving machines: `tools/build_scene.py` makes a ground-height grid from the same STL and places every truck lane on the printed roads, checking that each lane stays on the road level and clear of the printed light poles (on the narrow ramps both directions share one lane). `src/world.js` builds the machines in the shapes used by the presentation model and animates them; on phones the machine shadows refresh every third frame, and visitors who ask their device for reduced motion see the machines standing still.
 
 ## Change the app code
 
