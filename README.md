@@ -41,10 +41,12 @@ Open a stop with `?tag=<id>` (what the tags use) or `#<id>`. Aliases such as `?t
 All numbers come from `il uurhai/tootsoo/dahij zasav alf.xlsx`. `tools/build_data.py` reads each input cell and each result cell, recomputes the result from the English formula, and stops if they differ. In the app every such card is marked **checked** and shows the sheet and cell of every value. When the team edits the workbook:
 
 ```bash
-cd ~/Documents/3d.model.op.project/nfc.web
+cd ~/Documents/GitHub/open-pit-nfc
 pip3 install openpyxl          # once
-python3 tools/build_data.py    # rewrites data/nodes.json
+python3 tools/build_data.py ~/Documents/3d.model.op.project/"il uurhai/tootsoo/dahij zasav alf.xlsx"
 ```
+
+This rewrites `data/nodes.json`. Commit and push it (GitHub Desktop: **Commit to main**, then **Push origin**), and the live site updates about a minute later. Without a path, both build scripts look for `il uurhai/` next to the site folder, which only works when the site folder sits inside `3d.model.op.project/`.
 
 If a formula in the workbook changes, the build names the calculation that no longer matches; update its formula text and check in `tools/build_data.py`.
 
@@ -52,7 +54,8 @@ The model: `tools/build_model.py` reads `il uurhai/3d.export/OpenPit_3D_Model_1-
 
 ```bash
 pip3 install numpy
-python3 tools/build_model.py   # needs Node.js for the gltfpack compression step
+python3 tools/build_model.py ~/Documents/3d.model.op.project/"il uurhai/3d.export/OpenPit_3D_Model_1-12500_OnePiece.stl"
+# needs Node.js for the gltfpack compression step
 ```
 
 ## Change the app code
