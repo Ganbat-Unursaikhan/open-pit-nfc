@@ -1,0 +1,4 @@
+node_modules/
+*.raw.glb
+.DS_Store
+__pycache__/

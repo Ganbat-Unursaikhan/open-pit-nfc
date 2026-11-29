@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open Pit Project · 3D coal mine model</title>
+<meta name="description" content="Interactive 3D companion to the Open Pit Project model: scan an NFC tag on the printed mine to see how each process works and the team's calculations.">
+<meta name="theme-color" content="#1b232b">
+<meta property="og:title" content="Open Pit Project · 3D coal mine model">
+<meta property="og:description" content="Tap or scan a stop to see how the mine works and the calculations behind it.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganbat-unursaikhan.github.io/open-pit-nfc/">
+<meta property="og:image" content="https://ganbat-unursaikhan.github.io/open-pit-nfc/img/social-card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="model/open-pit.glb" as="fetch" type="model/gltf-binary" crossorigin>
+<link rel="preload" href="data/nodes.json" as="fetch" type="application/json" crossorigin>
+<link rel="stylesheet" href="app/app.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="scene" aria-label="3D model of the open-pit coal mine" role="img"></canvas>
+  <div id="pins" aria-label="Stops on the model"></div>
+
+  <header class="topbar">
+    <button class="brand" id="brand" type="button" aria-label="Show the whole mine">
+      <svg viewBox="0 0 32 32" aria-hidden="true" class="brand-mark"><path d="M3 9h26l-4 5H7z" fill="#c0a47a"/><path d="M7 14h18l-3 4H10z" fill="#1c1d21"/><path d="M10 18h12l-2.5 4h-7z" fill="#8b785f"/><path d="M12.5 22h7l-1.5 2.5h-4z" fill="#1c1d21"/></svg>
+      <span><strong>Open Pit Project</strong><small>Coal mine model · 1:12,500</small></span>
+    </button>
+    <div class="top-actions">
+      <div class="compass" title="North" aria-hidden="true"><div class="rose" id="compass"><i></i><span>N</span></div></div>
+      <button class="icon-btn" id="stopsBtn" type="button" aria-haspopup="dialog" aria-controls="stopsMenu" aria-label="All stops">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <span>Stops</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="hint" id="hint" aria-hidden="true">Drag to turn · pinch to zoom · tap a pin</div>
+
+  <aside class="sheet" id="sheet" aria-label="Details" aria-live="polite">
+    <div class="sheet-grip" id="sheetGrip"><span></span></div>
+    <div class="sheet-scroll" id="sheetScroll"></div>
+  </aside>
+
+  <div class="stops-menu" id="stopsMenu" role="dialog" aria-modal="true" aria-label="All stops" hidden>
+    <div class="stops-panel">
+      <div class="stops-head"><h2>Stops on the model</h2><button class="icon-btn" id="stopsClose" type="button" aria-label="Close">✕</button></div>
+      <div id="stopsList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <div class="loader" id="loader">
+    <div class="loader-card">
+      <svg viewBox="0 0 32 32" aria-hidden="true" class="loader-mark"><path d="M3 9h26l-4 5H7z" fill="#c0a47a"/><path d="M7 14h18l-3 4H10z" fill="#1c1d21"/><path d="M10 18h12l-2.5 4h-7z" fill="#8b785f"/><path d="M12.5 22h7l-1.5 2.5h-4z" fill="#1c1d21"/></svg>
+      <p class="loader-title">Open Pit Project</p>
+      <p class="loader-sub" id="loaderMsg">Loading the 3D model…</p>
+      <div class="bar"><i id="loaderBar"></i></div>
+    </div>
+  </div>
+</div>
+<noscript><p class="noscript">This page needs JavaScript to show the 3D model. The calculations are also in <a href="data/nodes.json">data/nodes.json</a>.</p></noscript>
+<script src="app/app.js" defer></script>
+</body>
+</html>

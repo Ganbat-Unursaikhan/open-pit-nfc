@@ -1,0 +1,70 @@
+# Open Pit Project · NFC 3D web app
+
+Interactive companion to the 3D-printed model of an open-pit coal mine (course "Open-pit mining technology", independent work 1 and 2). Hold a phone to one of the four NFC pads on the printed model and this site opens with the camera flying to that part of the mine, plus a card that explains it and shows the team's calculations (tootsoo) with formulas, inputs, units and results.
+
+- **Live site:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/`
+- **Tag links and deployment steps:** [NFC_LINKS.md](NFC_LINKS.md)
+
+## What is in it
+
+| Path | What it is |
+|---|---|
+| `index.html` | The page. Loads `app/app.js`, `app/app.css`, the model and the data. |
+| `app/app.js` | Built JavaScript (Three.js + app code, one file). Rebuild with `npm run build` after changing `src/`. |
+| `app/app.css` | Styles. Mobile first; side panel on screens 900 px and wider. |
+| `model/open-pit.glb` | The print model (143,720 triangles) in real metres, coloured like the print, split into 17 named zones. 430 KB (meshopt compressed). |
+| `data/nodes.json` | All content: one entry per stop with its tag ID, pin position, camera view, zone (mesh) names, English text and every calculation with its workbook cell. |
+| `img/` | Team drawings (from the presentation), icons, social preview. |
+| `404.html` | Sends `/open-pit-nfc/<tag>` to `/open-pit-nfc/?tag=<tag>`. |
+| `src/` | App source: `main.js` (routing, pins, sheet), `viewer.js` (3D), `ui.js` (cards), `router.js`, `format.js`. |
+| `tools/build_data.py` | Rebuilds `data/nodes.json` from the workbook and re-checks every formula. |
+| `tools/build_model.py` | Rebuilds `model/open-pit.glb` from the print STL. |
+
+## Stops and deep links
+
+| ID | Opens | NFC |
+|---|---|---|
+| `overview` | Whole mine: plan, annual volumes, total cost | – |
+| `dig-load` | Digging and loading (CAT 6040, CAT 6030) | Tag 1 |
+| `dragline` | Dragline stripping (CAT 8200) | Tag 2 |
+| `haulage` | Truck haulage (CAT 785C) | Tag 3 |
+| `dumping` | Internal dump (CAT D10) | Tag 4 |
+| `coal-seams` | Coal seams and rock | Stop A |
+| `central-ramp` | Central ramp | Stop B |
+| `road-upkeep` | Road maintenance (CAT 16M) | Stop C |
+| `lighting` | Mine lighting | Stop D |
+
+Open a stop with `?tag=<id>` (what the tags use) or `#<id>`. Aliases such as `?tag=2` or `?tag=nfc-2` also work. Tapping a pin, a zone on the model or a pad on the 3D rail opens the same stop and updates the address, so any view can be shared.
+
+## How the content is built
+
+All numbers come from `il uurhai/tootsoo/dahij zasav alf.xlsx`. `tools/build_data.py` reads each input cell and each result cell, recomputes the result from the English formula, and stops if they differ. In the app every such card is marked **checked** and shows the sheet and cell of every value. When the team edits the workbook:
+
+```bash
+cd ~/Documents/3d.model.op.project/nfc.web
+pip3 install openpyxl          # once
+python3 tools/build_data.py    # rewrites data/nodes.json
+```
+
+If a formula in the workbook changes, the build names the calculation that no longer matches; update its formula text and check in `tools/build_data.py`.
+
+The model: `tools/build_model.py` reads `il uurhai/3d.export/OpenPit_3D_Model_1-12500_OnePiece.stl`, colours each triangle with the material just under it (the rule used for the print), finds the 30 light poles, the roads, the ramp, the dump and the spoil, and writes one mesh per zone. Coordinates: `x = (X − 101.602) × 12.5`, `y = (Z − 14.0) × 12.5`, `z = −(Y − 74.983) × 12.5` (X, Y, Z in print millimetres; result in metres, ground level y = 0).
+
+```bash
+pip3 install numpy
+python3 tools/build_model.py   # needs Node.js for the gltfpack compression step
+```
+
+## Change the app code
+
+```bash
+npm install
+npm run build                  # writes app/app.js
+npm run serve                  # http://localhost:8080
+```
+
+Open the site from a local server, not by double-clicking `index.html` (browsers block loading the model from `file://`).
+
+## Browser support
+
+Any browser with WebGL 2: iPhone and iPad on iOS 15 or newer, Android Chrome, desktop Chrome, Edge, Firefox and Safari. Without WebGL the cards and calculations still work.
