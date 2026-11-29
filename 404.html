@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Pit Project</title>
+<script>
+  // GitHub Pages serves this page for any path that does not exist, for example /open-pit-nfc/dragline.
+  // Send the visitor to the app with that last part as the tag: /open-pit-nfc/?tag=dragline
+  (function () {
+    var parts = location.pathname.split('/').filter(Boolean);
+    if (!parts.length) return;                                  // nothing to read a tag from; show the link below
+    var base = parts.length >= 2 ? '/' + parts[0] + '/' : '/';  // project site: /<repo>/<tag>; user site: /<tag>
+    var tag = parts[parts.length - 1].replace(/\.html?$/i, '');
+    if (base === location.pathname) return;                     // never redirect to the same address
+    location.replace(base + '?tag=' + encodeURIComponent(tag) + location.hash);
+  })();
+</script>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f4f1ea;color:#1b232b;display:grid;place-items:center;height:100vh;margin:0}</style>
+</head>
+<body><p>Opening the Open Pit Project… <a href="./">Go to the model</a></p></body>
+</html>

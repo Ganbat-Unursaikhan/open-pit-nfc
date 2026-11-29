@@ -1,0 +1,16 @@
+{
+  "name": "open-pit-nfc",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Open Pit Project: NFC-driven interactive 3D model of an open-pit coal mine (GitHub Pages).",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020,safari15,chrome90,firefox90 --outfile=app/app.js --legal-comments=none",
+    "data": "python3 tools/build_data.py",
+    "model": "python3 tools/build_model.py",
+    "serve": "python3 -m http.server 8080"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

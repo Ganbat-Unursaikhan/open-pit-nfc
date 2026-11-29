@@ -1,0 +1,107 @@
+// Builds the HTML of the details sheet from one node of nodes.json.
+import { esc, math, refText } from './format.js';
+
+const ICON = {
+  nfc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5a7 7 0 0 1 0 9M10 5a10.5 10.5 0 0 1 0 14M3 10a3.2 3.2 0 0 1 0 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  pin: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.3 7-12a7 7 0 1 0-14 0c0 5.7 7 12 7 12z" fill="#f0a838"/><circle cx="12" cy="10" r="2.6" fill="#1b232b"/></svg>',
+  link: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1 1M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  close: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+  check: '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+};
+export { ICON };
+
+export function badgeHTML(n) {
+  if (n.kind === 'nfc') return `<span class="badge nfc"><span class="n">${n.nfc}</span>NFC tag ${n.nfc}</span>`;
+  if (n.kind === 'stop') return `<span class="badge"><span class="n">${esc(n.pin.label)}</span>${esc(n.badge)}</span>`;
+  return `<span class="badge">Overview</span>`;
+}
+
+function keyFigures(n) {
+  if (!n.keyFigures?.length) return '';
+  return `<div class="kf">${n.keyFigures.map((k) => `<div><span>${esc(k.label)}</span><b>${esc(k.value)}</b>${k.sub ? `<small>${esc(k.sub)}</small>` : ''}</div>`).join('')}</div>`;
+}
+
+function inputRow(i) {
+  const unit = i.unit ? ` <small>${esc(i.unit)}</small>` : '';
+  return `<tr><td class="sym">${math(i.sym)}</td><td>${esc(i.name)}<span class="ref">${esc(refText(i.ref))}</span></td><td class="val">${esc(i.display)}${unit}</td></tr>`;
+}
+
+function calcHTML(c) {
+  if (c.type === 'table') return tableHTML(c);
+  const r = c.result;
+  return `<div class="calc">
+    <h3>${esc(c.title)}${c.verified ? `<span class="verified" title="Re-computed from the input cells; matches the workbook">${ICON.check}checked</span>` : ''}</h3>
+    <div class="formula">${math(c.formula)}</div>
+    ${c.explain ? `<p class="explain">${esc(c.explain)}</p>` : ''}
+    <table class="inputs"><tbody>${c.inputs.map(inputRow).join('')}</tbody></table>
+    ${c.steps ? `<div class="steps-line">${math(c.steps)}</div>` : ''}
+    <div class="result"><div class="what"><span class="sym">${math(r.sym)}</span>${esc(r.name)}<span class="ref">${esc(refText(r.ref))}</span></div>
+      <div class="num">${esc(r.display)}${r.unit ? `<small>${esc(r.unit)}</small>` : ''}</div></div>
+    ${c.note ? `<div class="note">${esc(c.note)}</div>` : ''}
+  </div>`;
+}
+
+function tableHTML(t) {
+  const hlCol = t.columns.indexOf('Rank');
+  const rows = t.rows.map((r) => `<tr${hlCol >= 0 && String(r[hlCol]) === '1' ? ' class="hl"' : ''}>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
+  const refs = (t.refs || []).map(refText).join(', ');
+  return `<div class="calc"><div class="tbl-title">${esc(t.title)}</div>
+    <div class="tbl-wrap"><table class="data"><thead><tr>${t.columns.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+    ${t.note ? `<p class="tbl-note">${esc(t.note)}</p>` : ''}${refs ? `<span class="ref">${esc(refs)}</span>` : ''}</div>`;
+}
+
+function groupsHTML(n) {
+  if (!n.calculations?.length) return '';
+  const groups = n.calculations.map((g, i) => {
+    const count = g.items.filter((x) => x.formula).length;
+    return `<details class="calc-group"${i === 0 ? ' open' : ''}><summary>${esc(g.group)}${count ? `<span class="count">${count}</span>` : ''}</summary>
+      <div class="calc-body">${g.intro ? `<p class="calc-intro">${esc(g.intro)}</p>` : ''}${g.items.map(calcHTML).join('')}</div></details>`;
+  }).join('');
+  return `<section class="section" id="calcs"><h2>Calculations · tootsoo</h2>${groups}</section>`;
+}
+
+export function stopCardsHTML(nodes, { exclude } = {}) {
+  return `<div class="stop-cards">${nodes.filter((n) => n.kind !== 'overview' && n.id !== exclude).map((n) => `
+    <button class="stop-card${n.kind === 'nfc' ? ' nfc' : ''}" type="button" data-go="${esc(n.id)}">
+      <span class="n">${esc(n.pin.label)}</span><span><b>${esc(n.title)}</b><small>${n.kind === 'nfc' ? `NFC tag ${n.nfc} · ` : ''}${esc(n.subtitle)}</small></span><span class="go">›</span>
+    </button>`).join('')}</div>`;
+}
+
+function reviewHTML(n) {
+  if (!n.review?.length) return '';
+  const label = { fix: 'Fix', check: 'Check', minor: 'Minor' };
+  return `<section class="section review"><h2>Review notes · workbook audit</h2>
+    <ul class="review-list">${n.review.map((r) => `<li class="lvl-${esc(r.level)}"><span>${label[r.level] || esc(r.level)}</span><p>${esc(r.text)}</p></li>`).join('')}</ul>
+    <p class="foot">Visible because the address has review=1. Visitors who scan the tags do not see this section.</p></section>`;
+}
+
+export function nodeHTML(n, ctx) {
+  const { prev, next, nodes, review } = ctx;
+  const team = n.teamContext ? `<section class="section"><h2>From the team's presentation</h2><div class="quote"><ul>${n.teamContext.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)} · translated from Mongolian</div></div></section>` : '';
+  const figs = n.figures?.length ? `<section class="section"><h2>Drawings</h2>${n.figures.map((f) => `<figure><img src="${esc(f.src)}" width="${f.w}" height="${f.h}" loading="lazy" alt="${esc(f.caption)}"><figcaption>${esc(f.caption)}</figcaption></figure>`).join('')}</section>` : '';
+  const facts = n.facts?.length ? `<section class="section"><h2>The printed model</h2><dl class="facts">${n.facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>` : '';
+  const stops = n.kind === 'overview' ? `<section class="section"><h2>Explore the stops</h2>${stopCardsHTML(nodes)}</section>` : '';
+  const nav = n.kind === 'overview' ? '' : `<div class="nav-row">
+      <button type="button" data-go="${esc(prev.id)}"><small>‹ Previous</small><b>${esc(prev.title)}</b></button>
+      <button type="button" class="next" data-go="${esc(next.id)}"><small>Next ›</small><b>${esc(next.title)}</b></button></div>`;
+  return `
+  <div class="peek-zone">
+    <div class="card-head">
+      <div class="titles">${badgeHTML(n)}<h1 class="title">${esc(n.title)}</h1><p class="subtitle">${esc(n.subtitle)}</p></div>
+      <div class="head-actions">
+        <button type="button" data-act="copy" aria-label="Copy the link to this stop" title="Copy link">${ICON.link}</button>
+        ${n.kind === 'overview' ? '' : `<button type="button" data-go="overview" aria-label="Back to the whole mine" title="Whole mine">${ICON.close}</button>`}
+      </div>
+    </div>
+    ${keyFigures(n)}
+    <div class="peek-cta"><button type="button" data-act="expand">${n.kind === 'overview' ? 'Read more' : 'How it works and the calculations'}</button></div>
+  </div>
+  ${stops}
+  <section class="section"><h2>What it is</h2><p>${esc(n.summary)}</p></section>
+  <section class="section"><h2>How it works</h2><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
+  <section class="section"><h2>On the model</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}</p></div></section>
+  ${team}${figs}${groupsHTML(n)}${review ? reviewHTML(n) : ''}${facts}
+  ${n.sources?.length ? `<section class="section"><h2>Sources</h2><ul class="sources">${n.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
+  ${nav}
+  <p class="foot">Every formula marked "checked" was re-computed from its input cells and matches the team workbook. Values are taken from the workbook as the team wrote them.</p>`;
+}
