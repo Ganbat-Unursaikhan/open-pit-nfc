@@ -23,6 +23,7 @@
 <div id="app">
   <canvas id="scene" aria-label="3D model of the open-pit coal mine" role="img"></canvas>
   <div id="pins" aria-label="Stops on the model"></div>
+  <div class="mlabel" id="mcLabel" aria-hidden="true" hidden></div>
 
   <header class="topbar">
     <button class="brand" id="brand" type="button" aria-label="Show the whole mine">
@@ -31,9 +32,9 @@
     </button>
     <div class="top-actions">
       <div class="compass" title="North" aria-hidden="true"><div class="rose" id="compass"><i></i><span>N</span></div></div>
-      <button class="icon-btn round" id="nightBtn" type="button" aria-pressed="false" aria-label="Night: switch on the lights" title="Night: switch on the lights">
-        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 0 1 9.4 3.8a8.4 8.4 0 1 0 10.8 10.8z" fill="currentColor"/></svg>
-        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.3" fill="currentColor"/><path d="M12 2.4v2.7M12 18.9v2.7M2.4 12h2.7M18.9 12h2.7M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M5.2 18.8l1.9-1.9M16.9 7.1l1.9-1.9" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>
+      <button class="icon-btn play-btn" id="playBtn" type="button" aria-haspopup="dialog" aria-controls="playPanel" aria-expanded="false" aria-label="Play with the numbers" title="Play with the numbers">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/><circle cx="15" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        <span>Try it</span>
       </button>
       <button class="icon-btn" id="stopsBtn" type="button" aria-haspopup="dialog" aria-controls="stopsMenu" aria-label="All stops">
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
@@ -42,7 +43,51 @@
     </div>
   </header>
 
-  <div class="hint" id="hint" aria-hidden="true">Drag to turn · pinch to zoom · tap a pin</div>
+  <div class="hint" id="hint" aria-hidden="true">Drag to turn · pinch to zoom · tap a pin or a machine</div>
+
+  <div class="side" id="side">
+  <section class="panel play-panel" id="playPanel" role="dialog" aria-labelledby="playTitle" hidden>
+    <div class="panel-head">
+      <h2 id="playTitle">Play with the numbers</h2>
+      <button class="icon-btn round panel-close" id="playClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <div class="ctl">
+      <div class="ctl-row"><label for="hourIn">Time of day</label><output id="hourOut" for="hourIn"></output></div>
+      <input type="range" id="hourIn" min="0" max="23.75" step="0.25" value="10.5">
+    </div>
+    <div class="ctl">
+      <div class="ctl-row"><label for="fleetIn">Dump trucks</label><output id="fleetOut" for="fleetIn"></output></div>
+      <input type="range" id="fleetIn" min="3" max="36" step="3" value="21">
+    </div>
+    <div class="ctl">
+      <div class="ctl-row"><label for="speedIn">Truck speed</label><output id="speedOut" for="speedIn"></output></div>
+      <input type="range" id="speedIn" min="50" max="150" step="5" value="100">
+    </div>
+    <div class="kf wi-grid" id="wiGrid"></div>
+    <p class="wi-status" id="wiStatus" aria-live="polite"></p>
+    <div class="panel-actions">
+      <button class="chip" id="pauseBtn" type="button">Pause</button>
+      <button class="chip" id="resetBtn" type="button">Reset</button>
+      <button class="chip primary" type="button" data-go="haulage">Haulage stop ›</button>
+    </div>
+    <details class="wi-more" id="wiMore"><summary>About these numbers</summary><p class="wi-note" id="wiNote"></p></details>
+  </section>
+
+  <section class="panel machine-card" id="machineCard" role="dialog" aria-labelledby="mcTitle" hidden>
+    <div class="panel-head">
+      <span class="mc-dot" id="mcDot" aria-hidden="true"></span>
+      <div class="mc-titles"><h2 id="mcTitle"></h2><p id="mcSub"></p></div>
+      <button class="icon-btn round panel-close" id="mcClose" type="button" aria-label="Close">✕</button>
+    </div>
+    <p class="mc-status"><span class="live" aria-hidden="true"></span><span id="mcStatus"></span></p>
+    <div class="kf mc-figs" id="mcFigs"></div>
+    <p class="mc-note" id="mcNote" hidden></p>
+    <div class="panel-actions">
+      <button class="chip primary" id="mcCalc" type="button"></button>
+      <button class="chip" id="mcZoom" type="button">Zoom in</button>
+    </div>
+  </section>
+  </div>
 
   <aside class="sheet" id="sheet" aria-label="Details" aria-live="polite">
     <div class="sheet-grip" id="sheetGrip"><span></span></div>

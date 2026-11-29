@@ -4,9 +4,9 @@
 // so they can be seen on a 2.5 km model. Machine shapes follow the presentation (taniltsuulga) model.
 import {
   AdditiveBlending, BoxGeometry, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, ConeGeometry, CylinderGeometry,
-  DirectionalLight, Float32BufferAttribute, Fog, Group, HemisphereLight, InstancedMesh, Mesh, MeshBasicMaterial,
-  MeshStandardMaterial, Object3D, PlaneGeometry, QuadraticBezierCurve3, Quaternion, SphereGeometry, SpotLight, TubeGeometry,
-  Vector3,
+  DirectionalLight, Euler, Float32BufferAttribute, Fog, Group, HemisphereLight, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
+  MeshStandardMaterial, Object3D, PlaneGeometry, QuadraticBezierCurve3, Quaternion, RingGeometry, SphereGeometry, SpotLight,
+  TubeGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -61,21 +61,30 @@ function bake(root) {
 }
 
 export class World {
-  constructor(viewer, data, { reduced = false, mobile = false } = {}) {
+  // haul: the workbook's truck-fleet inputs (nodes.json → haulage.whatIf). Truck timing on screen follows them.
+  constructor(viewer, data, { reduced = false, mobile = false, haul = null } = {}) {
     this.v = viewer;
     this.scene = viewer.scene;
     this.data = data;
     this.k = data.k;
     this.reduced = reduced;
     this.mobile = mobile;
+    this.haul = haul;
+    this.params = { perEx: haul ? haul.results.N_e : 4, speed: 1 };
     this.time = 3;
+    this.hour = 10.5;
+    this.hourTarget = 10.5;
     this.night = 0;
-    this.nightTarget = 0;
+    this.paused = false;
+    this.trucks = [];
+    this.selected = null;
     this.glowMats = [];
     this.pools = [];
     this.spots = [];
     this.poolMeshes = [];
-    this._p = V(); this._t = V(); this._w = V(); this._a = V(); this._b = V(); this._q = new Quaternion();
+    this.towers = [];
+    this.lampPos = [];
+    this._p = V(); this._t = V(); this._w = V(); this._a = V(); this._b = V(); this._q = new Quaternion(); this._pv = V();
     this.groundY = data.frame.bottom[0][1] - 0.6;
 
     this.materials();
@@ -85,15 +94,18 @@ export class World {
     this.PSpoil = this.makeParticles(this.mat.ob, 360);
     this.PCoal = this.makeParticles(this.mat.coal, 200);
     this.poleLights();
+    this.truckFleet();
     this.routes();
     this.shovels();
     this.dragline();
     this.extras();
-    this.applyLight(0);
+    this.selectionRing();
+    this.applyHour(this.hour);
+    this.warmUp();
     this.step(0);
   }
 
-  get animating() { return !this.reduced || this.night !== this.nightTarget; }
+  get animating() { return (!this.reduced && !this.paused) || this.hour !== this.hourTarget; }
 
   // ------------------------------------------------------------ materials
   materials() {
@@ -150,6 +162,7 @@ export class World {
     Object.assign(this.sun.shadow.camera, { left: -1750, right: 1750, top: 1550, bottom: -1550, near: 2200, far: 6400 });
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 1.4;
+    this.sunWhite = new Color(0xfff1dc);
     this.moon = new DirectionalLight(0x8aa5ff, 0);
     this.moon.position.set(-1600, 2700, 1100);
     s.add(this.hemi, this.sun, this.sun.target, this.moon);
@@ -183,6 +196,7 @@ export class World {
     const bulbs = [], wires = [], pools = [];
     for (const ch of chains) {
       ch.forEach(([x, yl, z, yg], i) => {
+        this.lampPos.push({ lamp: V(x, yl, z), foot: V(x, yg, z) });
         bulbs.push(new SphereGeometry(lampRadius + 0.6, 16, 12).translate(x, yl, z));
         pools.push(new PlaneGeometry(120, 120).rotateX(-Math.PI / 2).translate(x, yg + 0.8, z));
         if (i < ch.length - 1) {
@@ -249,37 +263,51 @@ export class World {
   }
 
   // ------------------------------------------------------------ dump trucks
-  makeTruck(loadMat) {
-    const g = new Group();
-    const m = this.mat;
-    const wg = new CylinderGeometry(0.135, 0.135, 0.11, 14).rotateX(Math.PI / 2);
-    const wg2 = new CylinderGeometry(0.135, 0.135, 0.2, 14).rotateX(Math.PI / 2);
-    part(wg, m.tire, 0.33, 0.135, 0.22, g); part(wg, m.tire, 0.33, 0.135, -0.22, g);
-    part(wg2, m.tire, -0.25, 0.135, 0.18, g); part(wg2, m.tire, -0.25, 0.135, -0.18, g);
-    part(box(0.86, 0.08, 0.3), m.dark, 0, 0.22, 0, g);
-    part(box(0.2, 0.19, 0.44), m.yellow, 0.37, 0.32, 0, g);
-    part(box(0.15, 0.15, 0.16), m.yellow, 0.39, 0.49, 0.13, g);
-    part(box(0.02, 0.08, 0.13), m.glass, 0.465, 0.51, 0.13, g, { cast: false });
-    for (const z of [0.15, -0.15]) part(box(0.02, 0.04, 0.07), this.em.head, 0.475, 0.3, z, g, { cast: false });
-    const bed = new Group();
-    bed.position.set(-0.44, 0.3, 0);
-    g.add(bed);
-    part(box(0.72, 0.2, 0.5), m.yellow, 0.36, 0.1, 0, bed);
-    part(box(0.2, 0.03, 0.5), m.yellow, 0.8, 0.24, 0, bed);
-    const load = part(box(0.62, 0.14, 0.42).translate(0, 0.07, 0), loadMat, 0.35, 0.14, 0, bed, { keep: true });
-    const glow = this.poolPlane(this.poolMat.truck, 2.2, 1.6);
-    glow.position.y = 0.03;
-    glow.userData.keep = true;
-    g.add(glow);
-    bake(g);
-    g.scale.setScalar(this.k.truck);
-    return { g, bed, load };
+  // The whole fleet is drawn with one instanced mesh per part, so 40 trucks cost the same as one.
+  truckFleet() {
+    const m = this.mat, MAX = 64;
+    const wheel = (w) => new CylinderGeometry(0.135, 0.135, w, 14).rotateX(Math.PI / 2);
+    const at = (g, x, y, z) => g.translate(x, y, z);
+    const parts = [
+      [[at(wheel(0.11), 0.33, 0.135, 0.22), at(wheel(0.11), 0.33, 0.135, -0.22), at(wheel(0.2), -0.25, 0.135, 0.18), at(wheel(0.2), -0.25, 0.135, -0.18)], m.tire, true],
+      [[at(box(0.86, 0.08, 0.3), 0, 0.22, 0)], m.dark, true],
+      [[at(box(0.2, 0.19, 0.44), 0.37, 0.32, 0), at(box(0.15, 0.15, 0.16), 0.39, 0.49, 0.13)], m.yellow, true],
+      [[at(box(0.02, 0.08, 0.13), 0.465, 0.51, 0.13)], m.glass, false],
+      [[at(box(0.02, 0.04, 0.07), 0.475, 0.3, 0.15), at(box(0.02, 0.04, 0.07), 0.475, 0.3, -0.15)], this.em.head, false],
+    ];
+    const mk = (geo, mat, cast) => {
+      const im = new InstancedMesh(geo, mat, MAX);
+      im.castShadow = cast; im.receiveShadow = true; im.count = 0; im.frustumCulled = false;
+      this.scene.add(im);
+      return im;
+    };
+    const T = (this.trk = { MAX, body: [] });
+    for (const [geos, mat, cast] of parts) T.body.push(mk(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat, cast));
+    T.bed = mk(mergeGeometries([at(box(0.72, 0.2, 0.5), 0.36, 0.1, 0), at(box(0.2, 0.03, 0.5), 0.8, 0.24, 0)]), m.yellow, true);
+    T.load = mk(box(0.62, 0.14, 0.42).translate(0, 0.07, 0), new MeshStandardMaterial({ color: 0xffffff, roughness: 0.85 }), true);
+    T.pool = mk(new PlaneGeometry(2.2, 1.6).rotateX(-Math.PI / 2).translate(0, 0.03, 0), this.poolMat.truck, false);
+    T.pool.renderOrder = 2;
+    this.poolMeshes.push(T.pool);
+    T.colors = { ob: new Color(0x8b785f), coal: new Color(0x16171a) };
+    T.m = new Matrix4(); T.b = new Matrix4(); T.l = new Matrix4(); T.t = new Matrix4(); T.s = new Matrix4();
+    T.q = new Quaternion(); T.e = new Euler(0, 0, 0, 'YXZ');
+    T.sc = V(this.k.truck, this.k.truck, this.k.truck);
+    T.dirty = true;
+  }
+
+  addTruck(R, extra = {}) {
+    const tk = { route: R, state: 'ret', x: 0, v: 0, t: 0, load: 0, tilt: 0, pos: V(), yaw: 0, pitch: 0,
+      kind: R && R.load === 'coal' ? 'coal' : 'ob', emit: 0, ...extra };
+    this.trucks.push(tk);
+    this.trk.dirty = true;
+    return tk;
   }
 
   routes() {
     this.routeList = [];
     this.routeById = {};
-    const loadMat = { ob: this.mat.ob, coal: this.mat.coal };
+    const H = this.haul;
+    const realTravel = H ? H.t_loaded.value + H.t_empty.value : 0;
     for (const r of this.data.routes) {
       const pts = r.loop.map((p) => V(...p));
       const curve = new CatmullRomCurve3(pts, true, 'centripetal');
@@ -287,16 +315,16 @@ export class World {
       const N = Math.max(200, Math.round(len / 2.5));
       const P = curve.getSpacedPoints(N);
       const nearest = (q) => { let bi = 0, bd = Infinity; P.forEach((p, i) => { const d = p.distanceToSquared(q); if (d < bd) { bd = d; bi = i; } }); return (bi / N) * len; };
-      const R = { ...r, P, N, len, sLoad: nearest(pts[0]), sDump: nearest(pts[r.iDump]), trucks: [] };
+      const R = { id: r.id, load: r.load, P, N, len, sLoad: nearest(pts[0]), sDump: nearest(pts[r.iDump]), v0: r.speed, gap: 34, loading: null };
       R.d1 = (R.sDump - R.sLoad + len) % len;
       R.d2 = len - R.d1;
-      R.Tc = r.tLoad + R.d1 / r.speed + r.tDump + R.d2 / r.speed;
+      // time-lapse: on screen a truck drives this loop in the time the workbook gives for its 3.8 km haul and back,
+      // so loading and dumping keep the workbook's proportions of the trip
+      R.k = H ? len / r.speed / realTravel : 1;
+      R.tLoad = H ? (H.t_load.value + H.t_spot.value) * R.k : r.tLoad;
+      R.tDump = Math.max(2.5, H ? H.t_dump.value * R.k : r.tDump);
       R.P2 = r.load === 'coal' ? this.PCoal : this.PSpoil;
-      for (let i = 0; i < r.trucks; i++) {
-        const t = this.makeTruck(loadMat[r.load] || this.mat.ob);
-        this.scene.add(t.g);
-        R.trucks.push({ ...t, off: (i * R.Tc) / r.trucks });
-      }
+      R.count = r.load === 'coal' ? r.trucks : this.params.perEx;
       // glowing strip under the truck lanes (the LED groove of the exhibit model)
       const pos = [], ind = [];
       for (let i = 0; i <= N; i += 2) {
@@ -313,6 +341,10 @@ export class World {
       this.scene.add(new Mesh(gg, this.em.groove));
       this.routeList.push(R);
       this.routeById[r.id] = R;
+      for (let i = 0; i < R.count; i++) {
+        const x = ((i + 0.5) / R.count) * len;
+        this.addTruck(R, x < R.d1 ? { state: 'haul', x, v: r.speed, load: 1 } : { state: 'ret', x, v: r.speed });
+      }
     }
   }
 
@@ -323,32 +355,121 @@ export class World {
     tan.subVectors(b, a).normalize();
   }
 
-  updateTrucks(time) {
-    const p = this._p, t = this._t, w = this._w;
-    for (const R of this.routeList) {
-      const T1 = R.d1 / R.speed, T2 = R.d2 / R.speed;
-      for (const tk of R.trucks) {
-        let tt = (((time + tk.off) % R.Tc) + R.Tc) % R.Tc, s, state, k = 0;
-        if (tt < R.tLoad) { s = R.sLoad; state = 0; k = tt / R.tLoad; }
-        else if ((tt -= R.tLoad) < T1) { s = R.sLoad + R.d1 * trap(tt / T1); state = 1; }
-        else if ((tt -= T1) < R.tDump) { s = R.sDump; state = 2; k = tt / R.tDump; }
-        else { tt -= R.tDump; s = R.sDump + R.d2 * trap(tt / T2); state = 3; }
-        this.routeAt(R, s, p, t);
-        tk.g.position.copy(p);
-        const yaw = Math.atan2(-t.z, t.x), pitch = Math.atan2(t.y, Math.hypot(t.x, t.z));
-        tk.g.rotation.set(0, yaw, pitch, 'YXZ');
-        tk.load.visible = state === 0 || state === 1 || (state === 2 && k < 0.55);
-        tk.load.scale.y = state === 0 ? Math.max(0.05, k) : state === 2 ? Math.max(0.05, 1 - k * 1.8) : 1;
-        tk.bed.rotation.z = state === 2 ? Math.sin(Math.PI * k) * 0.95 : 0;
-        if (state === 2 && k > 0.25 && k < 0.6 && Math.random() < 0.7) {
-          w.set(-0.55, 0.35, 0);
-          tk.g.localToWorld(w);
-          t.set(-Math.cos(yaw), 0, Math.sin(yaw)).multiplyScalar(34);
-          this.emit(R.P2, w, 1, 8, t);
+  // speed up to vmax, and brake in time to stop at the target
+  drive(tk, target, vmax, acc, dt) {
+    const dist = target - tk.x;
+    if (dist <= 0.01) { tk.v = 0; return; }
+    const want = Math.min(vmax, Math.sqrt(2 * acc * dist));
+    tk.v = want > tk.v ? Math.min(want, tk.v + acc * dt) : want;
+    tk.x = Math.min(target, tk.x + tk.v * dt);
+  }
+
+  // one excavator per route: it loads one truck at a time; trucks that arrive while it is busy wait in line
+  simRoute(R, dt) {
+    const v = R.v0 * this.params.speed, acc = Math.max(40, v * 1.4);
+    let back = [];
+    for (const tk of this.trucks) {
+      if (tk.route !== R) continue;
+      if (tk.state === 'load') {
+        tk.t += dt;
+        tk.load = Math.min(1, tk.t / R.tLoad);
+        if (tk.t >= R.tLoad) { tk.state = 'haul'; tk.x = 0; tk.v = 0; tk.t = 0; tk.load = 1; R.loading = null; }
+      } else if (tk.state === 'haul') {
+        this.drive(tk, R.d1, v, acc, dt);
+        if (tk.x >= R.d1 - 0.05) { tk.state = 'dump'; tk.t = 0; tk.x = R.d1; tk.v = 0; }
+      } else if (tk.state === 'dump') {
+        tk.t += dt;
+        const k = Math.min(1, tk.t / R.tDump);
+        tk.tilt = Math.sin(Math.PI * k) * 0.95;
+        tk.load = k < 0.55 ? Math.max(0, 1 - k * 1.8) : 0;
+        if (k > 0.25 && k < 0.6) {
+          tk.emit += dt * 45;
+          while (tk.emit > 1) {
+            tk.emit--;
+            const c = Math.cos(tk.yaw), sn = Math.sin(tk.yaw), K = this.k.truck;
+            this._w.set(tk.pos.x - c * 0.55 * K, tk.pos.y + 0.35 * K, tk.pos.z + sn * 0.55 * K);
+            this.emit(R.P2, this._w, 1, 8, this._t.set(-c * 34, 0, sn * 34));
+          }
         }
+        if (k >= 1) { tk.state = 'ret'; tk.tilt = 0; tk.load = 0; tk.t = 0; tk.v = 0; }
+      } else if (tk.state === 'ret') back.push(tk);
+    }
+    back = back.sort((a, b) => b.x - a.x);
+    let ahead = R.loading ? 1 : 0;
+    for (const tk of back) {
+      this.drive(tk, R.len - R.gap * ahead, v, acc, dt);
+      if (!R.loading && ahead === 0 && tk.x >= R.len - 0.05) {
+        tk.state = 'load'; tk.t = 0; tk.x = R.len; tk.v = 0; tk.load = 0; R.loading = tk; ahead = 1;
+        continue;
       }
+      ahead++;
     }
   }
+
+  placeTrucks() {
+    for (const tk of this.trucks) {
+      if (!tk.route) continue;
+      this.routeAt(tk.route, tk.route.sLoad + tk.x, tk.pos, this._t);
+      tk.yaw = Math.atan2(-this._t.z, this._t.x);
+      tk.pitch = Math.atan2(this._t.y, Math.hypot(this._t.x, this._t.z));
+    }
+  }
+
+  writeTrucks() {
+    const T = this.trk, n = Math.min(T.MAX, this.trucks.length);
+    for (let i = 0; i < n; i++) {
+      const tk = this.trucks[i];
+      T.e.set(0, tk.yaw, tk.pitch);
+      T.q.setFromEuler(T.e);
+      T.m.compose(tk.pos, T.q, T.sc);
+      for (const im of T.body) im.setMatrixAt(i, T.m);
+      T.pool.setMatrixAt(i, T.m);
+      T.t.makeRotationZ(tk.tilt); T.t.setPosition(-0.44, 0.3, 0);
+      T.b.multiplyMatrices(T.m, T.t);
+      T.bed.setMatrixAt(i, T.b);
+      T.s.makeScale(1, Math.max(0, tk.load), 1); T.s.setPosition(0.35, 0.14, 0);
+      T.l.multiplyMatrices(T.b, T.s);
+      T.load.setMatrixAt(i, T.l);
+      T.load.setColorAt(i, T.colors[tk.kind]);
+    }
+    for (const im of [...T.body, T.bed, T.load, T.pool]) { im.count = n; im.instanceMatrix.needsUpdate = true; }
+    if (T.load.instanceColor) T.load.instanceColor.needsUpdate = true;
+  }
+
+  // run the trucks for a few minutes before showing them, so the lines at the excavators look lived-in
+  warmUp() {
+    for (let i = 0; i < 700; i++) for (const R of this.routeList) this.simRoute(R, 0.25);
+    this.trk.dirty = true;
+  }
+
+  // ------------------------------------------------------------ what-if controls
+  setFleet(perEx) {
+    this.params.perEx = perEx;
+    for (const R of this.routeList) if (R.load !== 'coal') this.resizeRoute(R, perEx);
+    this.trk.dirty = true;
+    this.v.requestRender();
+  }
+
+  resizeRoute(R, n) {
+    let list = this.trucks.filter((t) => t.route === R);
+    while (list.length < n) {                       // a new truck joins the end of the line at the excavator
+      const waiting = list.filter((t) => t.state === 'ret' && t.x > R.len - R.gap * 20).length + (R.loading ? 1 : 0);
+      list.push(this.addTruck(R, { state: 'ret', x: Math.max(R.d1 + 1, R.len - R.gap * (waiting + 1)) }));
+    }
+    const keep = this.selected && this.selected.truck;
+    while (list.length > n) {                       // the truck furthest from the excavator on its way back leaves (never the one being watched)
+      const pickFrom = (st) => list.filter((t) => t.state === st && (t !== keep || list.length === 1)).sort((a, b) => a.x - b.x)[0];
+      const out = pickFrom('ret') || pickFrom('haul') || list.find((t) => t !== R.loading && t !== keep) || list.find((t) => t !== keep) || list[0];
+      if (out === R.loading) R.loading = null;
+      if (this.selected && this.selected.truck === out) this.select(null);
+      this.trucks.splice(this.trucks.indexOf(out), 1);
+      list = list.filter((t) => t !== out);
+    }
+  }
+
+  setSpeed(f) { this.params.speed = f; this.v.requestRender(); }
+
+  setPaused(p) { this.paused = p; this.v.requestRender(); }
 
   // ------------------------------------------------------------ excavators
   makeExcavator(colorMat) {
@@ -379,17 +500,15 @@ export class World {
       e.g.position.fromArray(s.pos);
       e.g.scale.setScalar(this.k.shovel);
       this.scene.add(e.g);
+      e.kind = s.color === 'orange' ? 'shovel' : 'backhoe';
+      e.id = s.id;
       let truck;
       if (s.route && this.routeById[s.route]) {
-        const R = this.routeById[s.route];
-        this.routeAt(R, R.sLoad, this._p, this._t);
+        e.route = this.routeById[s.route];
+        this.routeAt(e.route, e.route.sLoad, this._p, this._t);
         truck = [this._p.x, this._p.z];
       } else if (s.truck) {
-        const t = this.makeTruck(s.spill === 'coal' ? this.mat.coal : this.mat.ob);
-        t.g.position.fromArray(s.truck);
-        t.g.rotation.y = s.truckYaw || 0;
-        t.load.scale.y = 0.6;
-        this.scene.add(t.g);
+        this.addTruck(null, { state: 'static', pos: V(...s.truck), yaw: s.truckYaw || 0, load: 0.6, kind: s.spill === 'coal' ? 'coal' : 'ob' });
         truck = [s.truck[0], s.truck[2]];
       }
       const dx = truck[0] - s.pos[0], dz = truck[1] - s.pos[2];
@@ -398,6 +517,8 @@ export class World {
       e.P = s.spill === 'coal' ? this.PCoal : this.PSpoil;
       e.period = s.period;
       e.phase = Math.random() * s.period;
+      e.idle = 0;
+      e.pass = 0;
       this.shovelList.push(e);
     }
   }
@@ -409,9 +530,20 @@ export class World {
     e.bk.rotation.z = lerp(p[2], q[2], u);
   }
 
-  updateShovels(time) {
+  updateShovels(time, dt) {
     for (const e of this.shovelList) {
-      const p = ((time + e.phase) % e.period) / e.period;
+      let p;
+      if (e.route) {
+        const L = e.route.loading;
+        if (L) { const per = e.route.tLoad / 4; p = (L.t % per) / per; e.pass = Math.min(4, Math.floor(L.t / per) + 1); }
+        else {                                   // no truck: keep digging the face and wait (no swing)
+          e.idle += dt;
+          this.setPose(e, 'low', 'high', 0.5 - 0.5 * Math.cos((e.idle / 3.2) * Math.PI * 2));
+          e.up.rotation.y = e.digYaw;
+          e.pass = 0;
+          continue;
+        }
+      } else p = ((time + e.phase) % e.period) / e.period;
       let yaw = e.digYaw;
       if (p < 0.3) this.setPose(e, 'low', 'high', sstep(p / 0.3));
       else if (p < 0.5) { const u = sstep((p - 0.3) / 0.2); this.setPose(e, 'high', 'carry', u); yaw = e.digYaw + e.swing * u; }
@@ -494,6 +626,8 @@ export class World {
     const r0 = Math.hypot(DL.dig0.x - DL.base.x, DL.dig0.z - DL.base.z);
     const a1 = Math.atan2(-(DL.dig1.z - DL.base.z), DL.dig1.x - DL.base.x), r1 = Math.hypot(DL.dig1.x - DL.base.x, DL.dig1.z - DL.base.z);
     let yaw, tilt = 0, fill = 0;
+    DL.phase = p < 1.6 ? 'Lowering the empty bucket into the cut' : p < 5.6 ? 'Dragging the bucket through the rock'
+      : p < 7.2 ? 'Lifting the full bucket' : p < 9.8 ? 'Swinging to the spoil pile' : p < 11 ? 'Dumping on the spoil pile' : 'Swinging back to dig';
     if (p < 1.6) { const u = sstep(p / 1.6); yaw = DL.yawDig; this.polar(yaw, lerp(rHi, r0, u), lerp(yHi, DL.dig0.y, u), b); }
     else if (p < 5.6) {
       const u = sstep((p - 1.6) / 4); b.lerpVectors(DL.dig0, DL.dig1, u); yaw = Math.atan2(-(b.z - DL.base.z), b.x - DL.base.x); fill = (p - 1.6) / 4;
@@ -547,6 +681,7 @@ export class World {
       bake(g);
       g.position.fromArray(dr.pos); g.rotation.y = dr.yaw || 0; g.scale.setScalar(this.k.drill);
       this.scene.add(g);
+      this.drillPos = V(...dr.pos);
       const hm = new InstancedMesh(new CylinderGeometry(2.2, 2.2, 0.8, 10), m.coal, dr.holes.length);
       const o = new Object3D();
       dr.holes.forEach((h, i) => { o.position.set(h[0], h[1] + 0.4, h[2]); o.updateMatrix(); hm.setMatrixAt(i, o.matrix); });
@@ -564,6 +699,7 @@ export class World {
     const K = this.k.tower;
     for (const t of this.data.towers) {
       const g = new Group(); g.position.fromArray(t.pos); g.scale.setScalar(K); this.scene.add(g);
+      this.towers.push(V(...t.pos));
       part(box(0.42, 0.16, 0.26), m.yellow, 0, 0.08, 0, g);
       part(new CylinderGeometry(0.03, 0.035, 1.9, 6), m.steel, 0, 1.1, 0, g);
       const head = new Group(); head.position.y = 2.05; g.add(head);
@@ -588,13 +724,28 @@ export class World {
     for (const d of this.dozers) {
       const u = (Math.sin(time * 0.9 + d.ph) + 1) / 2;
       d.g.position.lerpVectors(d.a, d.b, u);
+      d.pushing = Math.cos(time * 0.9 + d.ph) > 0;
     }
   }
 
-  // ------------------------------------------------------------ day / night
-  setNight(on) {
-    this.nightTarget = on ? 1 : 0;
-    if (this.reduced) { this.night = this.nightTarget; this.applyLight(this.night); }   // no fade for reduced motion
+  // ------------------------------------------------------------ time of day
+  // The sun rises in the east (+x) at 06:00, stands in the south (+z) at noon and sets in the west at 18:00.
+  // Lights come on around sunset. The mine works two 12-hour shifts, so machines run all day and night.
+  setHour(h, { animate = false } = {}) {
+    h = ((h % 24) + 24) % 24;
+    this.hourTarget = h;
+    if (!animate || this.reduced) { this.hour = h; this.applyHour(h); }
+    this.v.requestRender();
+  }
+
+  applyHour(h) {
+    const el = Math.sin(((h - 6) / 12) * Math.PI);
+    const m = sstep(Math.min(1, Math.max(0, (0.16 - el) / 0.3)));
+    const phi = ((h - 6) / 12) * Math.PI, elev = Math.max(0.1, el), c = Math.cos(elev);
+    this.sun.position.set(Math.cos(phi) * c, Math.sin(elev), Math.sin(phi) * c).multiplyScalar(4200).add(this.sun.target.position);
+    this.sun.color.setHex(0xffb36b).lerp(this.sunWhite, sstep(Math.min(1, Math.max(0, el / 0.45))));
+    this.night = m;
+    this.applyLight(m);
   }
 
   applyLight(m) {
@@ -619,23 +770,125 @@ export class World {
     v.useBloom = m > 0.02;
   }
 
-  // advance the machines by dt seconds; returns true while something is still moving
-  step(dt) {
-    if (this.night !== this.nightTarget) {
-      this.night += Math.sign(this.nightTarget - this.night) * dt * 1.4;
-      this.night = Math.min(1, Math.max(0, this.night));
-      if (Math.abs(this.night - this.nightTarget) < 0.01) this.night = this.nightTarget;
-      this.applyLight(this.night);
+  // ------------------------------------------------------------ tapping machines
+  selectionRing() {
+    this.ring = new Mesh(new RingGeometry(0.74, 1, 48).rotateX(-Math.PI / 2),
+      new MeshBasicMaterial({ color: 0xf0a838, transparent: true, opacity: 0.95, depthWrite: false }));
+    this.ring.visible = false;
+    this.ring.renderOrder = 3;
+    this.scene.add(this.ring);
+  }
+
+  pickables() {
+    const out = [];
+    const add = (kind, base, lift, radius, ring, extra = {}) =>
+      out.push({ kind, lift, radius, ring, ...extra, pos: (o) => { o.copy(base()); o.y += lift; return o; } });
+    for (const tk of this.trucks) add(tk.kind === 'coal' && tk.route ? 'coalTruck' : 'truck', () => tk.pos, 8, 16, 22, { truck: tk });
+    for (const e of this.shovelList) add(e.kind, () => e.g.position, 14, 24, 34, { shovel: e });
+    add('dragline', () => this.DL.base, 30, 60, 80);
+    for (const d of this.dozers) add('dozer', () => d.g.position, 8, 14, 22, { dozer: d });
+    if (this.drillPos) add('drill', () => this.drillPos, 22, 22, 26);
+    for (const t of this.towers) add('tower', () => t, 40, 18, 22);
+    for (const l of this.lampPos) add('pole', () => l.foot, l.lamp.y - l.foot.y, 14, 26);
+    return out;
+  }
+
+  // Nearest machine to a tap at (px, py) canvas pixels, ignoring machines hidden behind the ground.
+  pick(px, py, camera, w, h, coarse, groundDist) {
+    const tan = Math.tan(((camera.fov * Math.PI) / 180) / 2);
+    let best = null;
+    for (const it of this.pickables()) {
+      const wp = it.pos(this._pv);
+      const d = camera.position.distanceTo(wp);
+      const sp = this._a.copy(wp).project(camera);
+      if (sp.z > 1 || sp.z < -1) continue;
+      const sx = ((sp.x + 1) / 2) * w, sy = ((1 - sp.y) / 2) * h;
+      const rpx = (it.radius / (d * tan)) * (h / 2);
+      const thr = Math.max(coarse ? 30 : 18, rpx + 6);
+      const off = Math.hypot(sx - px, sy - py);
+      if (off > thr) continue;
+      if (groundDist && groundDist < d - it.radius - 60) continue;
+      const score = off / thr + (it.kind === 'pole' ? 0.35 : 0);    // prefer machines to lamp posts
+      if (!best || score < best.score) best = { ...it, score };
     }
-    if (!this.reduced || dt === 0) {
-      this.time += this.reduced ? 0 : dt;
-      this.updateTrucks(this.time);
-      this.updateShovels(this.time);
+    return best;
+  }
+
+  select(it) {
+    this.selected = it;
+    this.ring.visible = !!it;
+    if (it) this.updateRing(false);
+    this.v.requestRender();
+  }
+
+  updateRing(pulse) {
+    const it = this.selected;
+    if (it.truck && !this.trucks.includes(it.truck)) { this.select(null); return; }
+    const p = it.pos(this._pv);
+    this.ring.position.set(p.x, p.y - it.lift + 2.5, p.z);
+    const s = it.ring * (pulse ? 1 + 0.08 * Math.sin(performance.now() / 180) : 1);
+    this.ring.scale.set(s, 1, s);
+  }
+
+  // what the selected machine is doing right now, in plain words
+  status(it) {
+    if (!it) return '';
+    const night = this.night > 0.5;
+    switch (it.kind) {
+      case 'truck': case 'coalTruck': {
+        const tk = it.truck;
+        if (!tk.route) return 'Being loaded by the excavator next to it';
+        const to = tk.kind === 'coal' ? 'the top of the ramp' : 'the dump';
+        if (tk.state === 'load') return `Being loaded · ${Math.round(tk.load * 100)} % full`;
+        if (tk.state === 'haul') return `Driving loaded to ${to}`;
+        if (tk.state === 'dump') return 'Tipping its load';
+        const waiting = tk.v < 0.5 && tk.x > tk.route.len - tk.route.gap * 30;
+        return waiting ? 'Waiting in line at the excavator' : 'Driving back empty';
+      }
+      case 'shovel': case 'backhoe': {
+        const e = it.shovel;
+        if (!e.route) return 'Loading the truck next to it';
+        return e.route.loading ? `Loading a truck · bucket ${e.pass} of 4` : 'Waiting for a truck';
+      }
+      case 'dragline': return this.DL.phase || 'Digging';
+      case 'dozer': return it.dozer.pushing ? 'Pushing rock over the edge of the dump' : 'Backing up for the next push';
+      case 'drill': return 'Drilling blast holes in the bench';
+      case 'tower': return night ? 'Lighting the work area' : 'Off in daylight';
+      case 'pole': return night ? 'Lamp on' : 'Lamp off in daylight';
+      default: return '';
+    }
+  }
+
+  // advance the machines by dt seconds; returns true while something is still moving
+  // raw: real seconds since the last frame, so the time of day changes at the same pace at any frame rate
+  step(dt, raw = dt) {
+    if (this.hour !== this.hourTarget) {
+      let d = this.hourTarget - this.hour;
+      if (d > 12) d -= 24; else if (d < -12) d += 24;
+      const stepH = Math.sign(d) * Math.min(Math.abs(d), raw * 9);
+      this.hour = Math.abs(d) < 0.02 ? this.hourTarget : (this.hour + stepH + 24) % 24;
+      this.applyHour(this.hour);
+    }
+    const run = !this.reduced && !this.paused && dt > 0;
+    if (run) {
+      this.time += dt;
+      for (const R of this.routeList) this.simRoute(R, dt);
+      this.updateShovels(this.time, dt);
       this.updateDragline(this.time, dt);
       this.updateDozers(this.time);
       this.stepParticles(this.PSpoil, dt);
       this.stepParticles(this.PCoal, dt);
+    } else if (dt === 0) {
+      this.updateShovels(this.time, 0);
+      this.updateDragline(this.time, 0);
+      this.updateDozers(this.time);
     }
+    if (run || this.trk.dirty || dt === 0) {
+      this.placeTrucks();
+      this.writeTrucks();
+      this.trk.dirty = false;
+    }
+    if (this.selected) this.updateRing(run);
     return this.animating;
   }
 }

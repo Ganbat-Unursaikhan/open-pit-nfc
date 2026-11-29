@@ -1,6 +1,6 @@
 {
  "schema": "open-pit-nfc/nodes@1",
- "generated": "2026-11-29",
+ "generated": "2026-11-30",
  "project": {
   "name": "Open Pit Project",
   "course": "Open-pit mining technology, independent work 1 and 2",
@@ -6230,6 +6230,166 @@
      ]
     }
    ],
+   "whatIf": {
+    "n": {
+     "value": 4,
+     "unit": "",
+     "name": "Bucket passes per truck",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "L56"
+     }
+    },
+    "EKf": {
+     "value": 19.8,
+     "unit": "m³",
+     "name": "Rock in one bucket",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "L55"
+     }
+    },
+    "t_load": {
+     "value": 141.56388110728435,
+     "unit": "s",
+     "name": "Loading",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "L58"
+     }
+    },
+    "t_spot": {
+     "value": 90,
+     "unit": "s",
+     "name": "Spotting at the excavator",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "N24"
+     }
+    },
+    "t_dump": {
+     "value": 48,
+     "unit": "s",
+     "name": "Dumping",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "N25"
+     }
+    },
+    "t_loaded": {
+     "value": 605.1176593521421,
+     "unit": "s",
+     "name": "Travel loaded",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "N26"
+     }
+    },
+    "t_empty": {
+     "value": 489.5087668939908,
+     "unit": "s",
+     "name": "Travel empty",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "N27"
+     }
+    },
+    "L": {
+     "value": 3.8,
+     "unit": "km",
+     "name": "Haul distance",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "D6"
+     }
+    },
+    "k_res": {
+     "value": 1.1,
+     "unit": "",
+     "name": "Reserve factor",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "N19"
+     }
+    },
+    "N_ex": {
+     "value": 3,
+     "unit": "",
+     "name": "Working excavators",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "J52"
+     }
+    },
+    "K_u": {
+     "value": 0.83,
+     "unit": "",
+     "name": "Time use factor",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "J54"
+     }
+    },
+    "q_f": {
+     "value": 65,
+     "unit": "L/h",
+     "name": "Fuel use of one truck",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "N16"
+     }
+    },
+    "p_f": {
+     "value": 3800,
+     "unit": "₮/L",
+     "name": "Diesel price",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "J53"
+     }
+    },
+    "w_h": {
+     "value": 43526.78571428572,
+     "unit": "₮/h",
+     "name": "Driver wage incl. social insurance",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "D58"
+     }
+    },
+    "truckPrice": {
+     "value": 5300000000.0,
+     "unit": "₮",
+     "name": "Price of one truck (fleet investment ÷ fleet)",
+     "ref": {
+      "sheet": "DUMP SONGOLT",
+      "sheetEn": "Dump truck selection",
+      "cell": "L62 / L61"
+     }
+    },
+    "results": {
+     "T": 1374.1903073534172,
+     "N_e": 7,
+     "N": 21,
+     "Q": 3616.414388463516,
+     "Z_h": 8075810.44520548,
+     "c": 2233.0987485747173
+    }
+   },
    "sources": [
     "Workbook sheets 'DUMP SONGOLT' (truck selection), 'HURDD' (speeds), 'HAUAL BUTEL' (productivity) and 'HAUAL ZARDAL + ZARDAL' (cost)"
    ],

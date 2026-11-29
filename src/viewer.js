@@ -23,8 +23,12 @@ export class Viewer {
     this.meshes = [];
     this.pins = [];
     this.listeners = { tap: [], frame: [] };
-    this.inset = { right: 0, bottom: 0 };
-    this.insetTarget = { right: 0, bottom: 0 };
+    this.inset = { left: 0, right: 0, bottom: 0 };
+    this.insetTarget = { left: 0, right: 0, bottom: 0 };
+    this.followFn = null;
+    this.followLast = new Vector3();
+    this._fp = new Vector3();
+    this._fd = new Vector3();
     this.anim = null;
     this.raf = 0;
     this.activeUntil = 0;
@@ -171,9 +175,10 @@ export class Viewer {
   // Pins: [{id, el, pos: Vector3}]
   setPins(pins) { this.pins = pins; this.lastOcclusion = 0; this.requestRender(); }
 
-  setInsets({ right = 0, bottom = 0 }, instant = false) {
-    this.insetTarget = { right, bottom };
-    if (instant) this.inset = { right, bottom };
+  // Parts of the screen covered by panels (px). The model is framed in the rest.
+  setInsets({ left = 0, right = 0, bottom = 0 }, instant = false) {
+    this.insetTarget = { left, right, bottom };
+    if (instant) this.inset = { left, right, bottom };
     this.applyViewOffset();
     this.requestRender();
   }
@@ -181,13 +186,13 @@ export class Viewer {
   applyViewOffset() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
-    this.camera.setViewOffset(w, h, this.inset.right / 2, this.inset.bottom / 2, w, h);
+    this.camera.setViewOffset(w, h, (this.inset.right - this.inset.left) / 2, this.inset.bottom / 2, w, h);
   }
 
   // Distance that fits a sphere of `radius` into the part of the screen not covered by the panel.
   fitDistance(radius) {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    const vw = Math.max(120, w - this.insetTarget.right), vh = Math.max(120, h - this.insetTarget.bottom);
+    const vw = Math.max(120, w - this.insetTarget.right - this.insetTarget.left), vh = Math.max(120, h - this.insetTarget.bottom);
     const t = Math.tan((this.camera.fov * DEG) / 2);
     const fovV = 2 * Math.atan(t * (vh / h));
     const fovH = 2 * Math.atan(t * (w / h) * (vw / w));
@@ -198,7 +203,7 @@ export class Viewer {
   viewFor(view) {
     const target = new Vector3().fromArray(view.target);
     const dir = new Vector3().fromArray(view.dir).normalize();
-    const dist = this.fitDistance(view.radius);
+    const dist = view.dist ?? this.fitDistance(view.radius);   // dist: keep a given distance instead of fitting a radius
     return { target, pos: target.clone().addScaledVector(dir, dist) };
   }
 
@@ -226,7 +231,27 @@ export class Viewer {
 
   cancelFly() { this.anim = null; }
 
-  step(now) {
+  // Keep a moving machine in view: fn(out) writes its position (or returns null when it is gone);
+  // the camera and its target move with it, so the visitor can still turn and zoom around it.
+  follow(fn) {
+    this.followFn = fn || null;
+    if (fn && !fn(this.followLast)) this.followFn = null;
+    this.requestRender();
+  }
+
+  stepFollow() {
+    if (!this.followFn) return;
+    const p = this.followFn(this._fp);
+    if (!p) { this.followFn = null; return; }
+    this._fd.subVectors(p, this.followLast);
+    this.followLast.copy(p);
+    if (this._fd.lengthSq() === 0) return;
+    if (this.anim) this.anim.t1.add(this._fd);        // still flying in: aim at where the machine is now
+    else { this.controls.target.add(this._fd); this.camera.position.add(this._fd); }
+  }
+
+  // raw: seconds since the last frame (up to 0.25), so fades and panel slides take the same time at any frame rate
+  step(now, raw = 1 / 60) {
     let busy = false;
     if (this.anim) {
       const a = this.anim;
@@ -240,14 +265,15 @@ export class Viewer {
       if (k >= 1) this.anim = null;
       busy = true;
     }
+    const fade = 1 - Math.exp(-raw * 9), slide = 1 - Math.exp(-raw * 13);
     const lerpTo = (o, rate) => { const d = o.target - o.value; if (Math.abs(d) < 1e-3) { o.value = o.target; return false; } o.value += d * rate; return true; };
-    if (lerpTo(this.dim, 0.14)) busy = true;
-    if (lerpTo(this.glow, 0.14)) busy = true;
+    if (lerpTo(this.dim, fade)) busy = true;
+    if (lerpTo(this.glow, fade)) busy = true;
     this.matBase.color.setScalar(this.dim.value);
     this.matFocus.color.setScalar(this.glow.value);
-    for (const key of ['right', 'bottom']) {
+    for (const key of ['left', 'right', 'bottom']) {
       const d = this.insetTarget[key] - this.inset[key];
-      if (Math.abs(d) > 0.5) { this.inset[key] += d * 0.2; busy = true; } else this.inset[key] = this.insetTarget[key];
+      if (Math.abs(d) > 0.5) { this.inset[key] += d * slide; busy = true; } else this.inset[key] = this.insetTarget[key];
     }
     this.applyViewOffset();
     return busy;
@@ -257,11 +283,13 @@ export class Viewer {
 
   loop(now) {
     this.raf = 0;
-    const dt = this.lastNow ? Math.min(0.05, Math.max(0, (now - this.lastNow) / 1000)) : 0;
+    const raw = this.lastNow ? Math.min(0.25, Math.max(0, (now - this.lastNow) / 1000)) : 0;
+    const dt = Math.min(0.05, raw);          // the machines advance in small steps; slow frames just slow them down
     this.lastNow = now;
-    let busy = this.step(now);
+    const live = this.world ? this.world.step(dt, raw) : false;   // machines first, so a followed truck and the camera move together
+    this.stepFollow();
+    let busy = this.step(now, raw || 1 / 60);
     if (!this.anim && this.controls.update()) busy = true;
-    const live = this.world ? this.world.step(dt) : false;
     // while the details sheet covers most of a phone screen, draw the moving machines less often
     if (live && !busy && this.slow && now - this.lastRender < 66) { this.requestRender(); return; }
     this.lastRender = now;
@@ -321,16 +349,30 @@ export class Viewer {
     let down = null;
     const ray = new Raycaster();
     this.canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    let hoverAt = 0;
+    this.canvas.addEventListener('pointermove', (e) => {        // a hand cursor over machines that can be clicked
+      if (e.pointerType !== 'mouse' || e.buttons || !this.world) return;
+      const now = performance.now();
+      if (now - hoverAt < 70) return;
+      hoverAt = now;
+      const r = this.canvas.getBoundingClientRect();
+      const it = this.world.pick(e.clientX - r.left, e.clientY - r.top, this.camera, r.width, r.height, false, 0);
+      this.canvas.style.cursor = it ? 'pointer' : '';
+    });
     this.canvas.addEventListener('pointerup', (e) => {
       if (!down) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
       down = null;
-      if (moved > 8 || dt > 400) return;
+      if (moved > 8 || dt > 600) return;          // a drag or a long press is not a tap
       const r = this.canvas.getBoundingClientRect();
       const ndc = new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, this.camera);
       const hit = ray.intersectObjects(this.meshes, false)[0];
-      if (hit) this.emit('tap', hit.object.userData.zone, hit.point);
+      if (this.world) {                         // machines are small: pick the nearest one on screen, unless the ground is in front of it
+        const it = this.world.pick(e.clientX - r.left, e.clientY - r.top, this.camera, r.width, r.height, e.pointerType !== 'mouse', hit ? hit.distance : 0);
+        if (it) { this.emit('machine', it); return; }
+      }
+      this.emit('tap', hit ? hit.object.userData.zone : null, hit ? hit.point : null);
     });
   }
 

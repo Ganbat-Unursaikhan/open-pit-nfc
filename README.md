@@ -2,7 +2,12 @@
 
 Interactive companion to the 3D-printed model of an open-pit coal mine (course "Open-pit mining technology", independent work 1 and 2). Hold a phone to one of the four NFC pads on the printed model and this site opens with the camera flying to that part of the mine, plus a card that explains it and shows the team's calculations (tootsoo) with formulas, inputs, units and results.
 
-On screen the printed mine comes to life like the team's presentation model: dump trucks drive the printed roads, excavators load them, the dragline casts spoil, dozers push at the dump crest, and the moon button switches on the night lights (pole lamps, glowing wire, light towers, LED strips). The printed shape itself is never changed. Machines are drawn about twice their real size so they can be seen.
+On screen the printed mine comes to life like the team's presentation model: dump trucks drive the printed roads, excavators load them, the dragline casts spoil and dozers push at the dump crest. The printed shape itself is never changed. Machines are drawn about twice their real size so they can be seen.
+
+Two ways to play with it:
+
+- **Tap a machine** (truck, shovel, backhoe, dragline, dozer, drill, light tower or pole). A card says what it is, what it is doing right now (for example "Waiting in line at the excavator") and its numbers from the workbook, with a button to its stop. Trucks can be followed with the camera.
+- **Try it** (top bar) has three sliders: time of day (the lights come on at dusk), number of dump trucks and truck speed. The trucks on screen change at once, and the trip time, fleet output and cost per m³ are worked out again with the formulas of the Dump truck selection sheet (DUMP SONGOLT, cells L59–L65). With the workbook's own inputs the app gets the workbook's own results; `tools/build_data.py` checks this every time it runs.
 
 - **Live site:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/`
 - **Tag links and deployment steps:** [NFC_LINKS.md](NFC_LINKS.md)
@@ -19,7 +24,7 @@ On screen the printed mine comes to life like the team's presentation model: dum
 | `data/scene.json` | Where the moving machines, truck lanes, light towers, lamp wires and LED frame sit, measured on the print STL. |
 | `img/` | Team drawings (from the presentation), icons, social preview. |
 | `404.html` | Sends `/open-pit-nfc/<tag>` to `/open-pit-nfc/?tag=<tag>`. |
-| `src/` | App source: `main.js` (routing, pins, sheet), `viewer.js` (3D), `world.js` (machines, lights, day/night), `ui.js` (cards), `router.js`, `format.js`. |
+| `src/` | App source: `main.js` (routing, pins, sheet, Try-it panel, machine cards), `viewer.js` (3D, tapping, following), `world.js` (machines, lights, time of day), `ui.js` (cards), `router.js`, `format.js`. |
 | `tools/build_data.py` | Rebuilds `data/nodes.json` from the workbook and re-checks every formula. |
 | `tools/build_model.py` | Rebuilds `model/open-pit.glb` from the print STL. |
 | `tools/build_scene.py` | Rebuilds `data/scene.json` from the print STL: truck lanes on the printed roads (clear of the light poles), machine and light positions. |
@@ -63,7 +68,7 @@ python3 tools/build_model.py ~/Documents/3d.model.op.project/"il uurhai/3d.expor
 python3 tools/build_scene.py ~/Documents/3d.model.op.project/"il uurhai/3d.export/OpenPit_3D_Model_1-12500_OnePiece.stl"
 ```
 
-The moving machines: `tools/build_scene.py` makes a ground-height grid from the same STL and places every truck lane on the printed roads, checking that each lane stays on the road level and clear of the printed light poles (on the narrow ramps both directions share one lane). `src/world.js` builds the machines in the shapes used by the presentation model and animates them; on phones the machine shadows refresh every third frame, and visitors who ask their device for reduced motion see the machines standing still.
+The moving machines: `tools/build_scene.py` makes a ground-height grid from the same STL and places every truck lane on the printed roads, checking that each lane stays on the road level and clear of the printed light poles (on the narrow ramps both directions share one lane). `src/world.js` builds the machines in the shapes used by the presentation model and animates them; on phones the machine shadows refresh every third frame, and visitors who ask their device for reduced motion see the machines standing still until they press Play in the Try-it panel. Truck timing follows the workbook: on screen each truck loads, hauls and dumps in the same proportions as the sheet's times, about 15 times faster than real life, and one excavator loads one truck at a time, so lines form when there are more trucks than it can keep busy.
 
 ## Change the app code
 
