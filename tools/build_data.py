@@ -45,14 +45,16 @@ def overview():
     calcs = []
     calcs.append(group("Annual volumes", [
         C.make("Annual coal output",
-               "Q = A · h · L_f · n",
-               [I("A", "Working area width (truck-shovel)", UG, "E21", "m"),
-                I("h", "Coal bench height", UG, "E15", "m"),
+               "Q = h · L_f · (A · (n − 1) + A_d)",
+               [I("h", "Coal bench height", UG, "E15", "m"),
                 I("L_f", "Length of the mining front", UG, "E20", "m"),
-                I("n", "Number of coal seams", UG, "E14", "")],
+                I("A", "Yearly advance of seams 1 and 2 (truck-shovel)", UG, "E21", "m"),
+                I("n", "Number of coal seams", UG, "E14", ""),
+                I("A_d", "Yearly advance of seam 3 (dragline strip)", UG, "E22", "m")],
                C.res("Q", "Coal per year", UG, "E23", "m³/yr"),
-               check=lambda d: d["A"] * d["h"] * d["L_f"] * d["n"],
-               steps="{A} × {h} × {L_f} × {n}"),
+               check=lambda d: d["h"] * d["L_f"] * (d["A"] * (d["n"] - 1) + d["A_d"]),
+               steps="{h} × {L_f} × ({A} × ({n} − 1) + {A_d})",
+               explain="Seams 1 and 2 advance with the truck-shovel benches; seam 3 can only advance as fast as the dragline strips the rock above it."),
         C.make("Annual coal output in tonnes",
                "Q_t = Q · γ_coal",
                [I("Q", "Coal per year", UG, "E23", "m³/yr"), I("γ_coal", "Coal density", UG, "E6", "t/m³")],
@@ -204,13 +206,13 @@ def dig_load():
             check=lambda d: d["E_req"] / d["E"], steps="{E_req} / {E}",
             note=f"Rounded up to {v(SEL, col + '22')} machines.")
     cyc_shovel = C.make("Cycle time of the CAT 6040 face shovel (waste)",
-        "t_c = 2 · t_sw + t_fill + t_dump ,  t_sw = φ · t_p / φ_p",
+        "t_c = 2 · t_sw + t_fill + t_dump ,  t_sw = φ · t_p / φ_p ,  t_fill = 194·d²/E + E/(0.11·E + 0.6) ,  d = 0.2·E^(1/3)",
         [I("φ", "Actual swing angle", SEL, "M30", "°"), I("t_p", "Rated swing time", SEL, "M29", "s"),
-         I("φ_p", "Rated swing angle", SEL, "M31", "°"), I("t_fill", "Bucket fill time", SEL, "E29", "s"),
+         I("φ_p", "Rated swing angle", SEL, "M31", "°"), I("E", "Bucket capacity", SEL, "M23", "m³"),
          I("t_dump", "Dump time", SEL, "E28", "s")],
         C.res("t_c", "Cycle time", SEL, "M27", "s"),
-        check=lambda d: 2 * d["φ"] * d["t_p"] / d["φ_p"] + d["t_fill"] + d["t_dump"],
-        steps="2 × {φ} × {t_p} / {φ_p} + {t_fill} + {t_dump}")
+        check=lambda d: 2 * d["φ"] * d["t_p"] / d["φ_p"] + (194 * (0.2 * d["E"] ** (1 / 3)) ** 2 / d["E"] + d["E"] / (0.11 * d["E"] + 0.6)) + d["t_dump"],
+        steps="2 × {φ} × {t_p} / {φ_p} + (194 × (0.2 × {E}^(1/3))² / {E} + {E} / (0.11 × {E} + 0.6)) + {t_dump}")
     cyc_backhoe = C.make("Cycle time of the CAT 6030 backhoe (coal)",
         "t_c = t_fill + 2 · t_sw + t_dump ,  t_fill = 194·d²/E + E/(0.11·E + 0.6) ,  d = 0.2·E^(1/3) ,  t_sw = φ · t_p / φ_p",
         [I("E", "Bucket capacity", SEL, "E23", "m³"), I("d", "Average fragment size", SEL, "E30", "m", dp=3),
@@ -251,12 +253,12 @@ def dig_load():
             C.res("Q_yr", "Annual output", EXC, f"{col}25", "m³/yr"),
             check=lambda d: 2 * d["Q_sh"] * d["N_d"] * d["K_r"], steps="2 × {Q_sh} × {N_d} × {K_r}"))
         out.append(C.make(f"Excavators needed ({label})",
-            "N = A_yr / Q_yr ,  N′ = N · k_res",
+            "N = ⌈ A_yr / Q_yr · k_res ⌉",
             [I("A_yr", "Volume to dig per year", EXC, f"{col}32", "m³/yr"), I("Q_yr", "Annual output of one machine", EXC, f"{col}25", "m³/yr"),
              I("k_res", "Reserve factor", EXC, f"{col}34", "")],
-            C.res("N′", "Excavators incl. reserve", EXC, f"{col}33", "", dp=2),
-            check=lambda d: d["A_yr"] / d["Q_yr"] * d["k_res"], steps="{A_yr} / {Q_yr} × {k_res}",
-            note=f"Team decision: {v(EXC, ('F' if col == 'E' else 'N') + '33')} machines."))
+            C.res("N", "Excavators incl. reserve (rounded up)", EXC, f"{col}33", "", dp=0),
+            check=lambda d: math.ceil(d["A_yr"] / d["Q_yr"] * d["k_res"] - 1e-9), steps="⌈ {A_yr} / {Q_yr} × {k_res} ⌉",
+            note=f"Before rounding up: {v(EXC, col + '32') / v(EXC, col + '25') * v(EXC, col + '34'):.2f} machines."))
         out.append(C.make(f"Face advance per shift ({label})",
             "L_sh = Q_sh / (A · H)",
             [I("Q_sh", "Shift output", EXC, f"{col}16", "m³/shift"), I("A", "Cut width", EXC, f"{col}6", "m"),
@@ -271,11 +273,12 @@ def dig_load():
         return out
     def cost(col, label, price_col):
         items = []
-        items.append(C.make(f"Cost per shift ({label}, 3 machines)",
+        nm = int(v(EXC, f"{col}33"))
+        items.append(C.make(f"Cost per shift ({label}, {nm} machines)",
             "Z = Z_wage + Z_si + Z_dep + Z_el + Z_lub + Z_rep + Z_oth",
-            [I("Z_wage", "Operators' wages (3 × monthly wage / 15 shifts)", EXC, f"{col}47", "₮"),
+            [I("Z_wage", f"Operators' wages ({nm} × monthly wage / 15 shifts)", EXC, f"{col}47", "₮"),
              I("Z_si", "Employer social insurance", EXC, f"{col}50", "₮"),
-             I("Z_dep", "Depreciation (3 machines, 10 years, 710 shifts/yr)", EXC, f"{col}52", "₮"),
+             I("Z_dep", f"Depreciation ({nm} machines, 10 years, 710 shifts/yr)", EXC, f"{col}52", "₮"),
              I("Z_el", "Electricity", EXC, f"{col}56", "₮"),
              I("Z_lub", "Oil and lubricants (15 % of electricity)", EXC, f"{col}61", "₮"),
              I("Z_rep", "Maintenance and spare parts", EXC, f"{col}62", "₮"),
@@ -284,22 +287,24 @@ def dig_load():
             check=lambda d: sum(d[k] for k in ["Z_wage", "Z_si", "Z_dep", "Z_el", "Z_lub", "Z_rep", "Z_oth"]),
             steps="{Z_wage} + {Z_si} + {Z_dep} + {Z_el} + {Z_lub} + {Z_rep} + {Z_oth}"))
         items.append(C.make(f"Electricity per shift ({label})",
-            "Z_el = c_kWh · P · K_u · T_s",
-            [I("c_kWh", "Price of electricity", EXC, f"{col}57", "₮/kWh"), I("P", "Consumption", EXC, f"{col}58", "kWh per hour"),
+            "Z_el = N · c_kWh · P · K_u · T_s",
+            [I("N", "Excavators", EXC, f"{col}33", ""), I("c_kWh", "Price of electricity", EXC, f"{col}57", "₮/kWh"),
+             I("P", "Consumption of one machine", EXC, f"{col}58", "kWh per hour"),
              I("K_u", "Time use factor", EXC, f"{col}59", ""), I("T_s", "Shift length", EXC, f"{col}60", "h")],
             C.res("Z_el", "Electricity", EXC, f"{col}56", "₮/shift", dp=0),
-            check=lambda d: d["c_kWh"] * d["P"] * d["K_u"] * d["T_s"], steps="{c_kWh} × {P} × {K_u} × {T_s}"))
+            check=lambda d: d["N"] * d["c_kWh"] * d["P"] * d["K_u"] * d["T_s"], steps="{N} × {c_kWh} × {P} × {K_u} × {T_s}"))
         items.append(C.make(f"Depreciation per shift ({label})",
-            "Z_dep = 3 · price / (n_sh · t_dep)",
-            [I("price", "Price of one machine (US$ × 3,540 ₮/$)", EXC, f"{col}43", "₮"), I("n_sh", "Shifts per year", EXC, f"{col}54", ""),
-             I("t_dep", "Depreciation period", EXC, f"{col}55", "yr")],
+            "Z_dep = N · price / (n_sh · t_dep)",
+            [I("N", "Excavators", EXC, f"{col}33", ""), I("price", "Price of one machine (US$ × 3,540 ₮/$)", EXC, f"{col}43", "₮"),
+             I("n_sh", "Shifts per year", EXC, f"{col}54", ""), I("t_dep", "Depreciation period", EXC, f"{col}55", "yr")],
             C.res("Z_dep", "Depreciation", EXC, f"{col}52", "₮/shift", dp=0),
-            check=lambda d: 3 * d["price"] / (d["n_sh"] * d["t_dep"]), steps="3 × {price} / ({n_sh} × {t_dep})"))
+            check=lambda d: d["N"] * d["price"] / (d["n_sh"] * d["t_dep"]), steps="{N} × {price} / ({n_sh} × {t_dep})"))
         items.append(C.make(f"Unit cost of digging and loading ({label})",
-            "c = Z / (3 · Q_sh)",
-            [I("Z", "Cost per shift (3 machines)", EXC, f"{col}45", "₮"), I("Q_sh", "Shift output of one machine", EXC, f"{col}16", "m³")],
+            "c = Z / (N · Q_sh)",
+            [I("Z", f"Cost per shift ({nm} machines)", EXC, f"{col}45", "₮"), I("N", "Excavators", EXC, f"{col}33", ""),
+             I("Q_sh", "Shift output of one machine", EXC, f"{col}16", "m³")],
             C.res("c", "Cost per m³", EXC, f"{col}44", "₮/m³", dp=1),
-            check=lambda d: d["Z"] / (3 * d["Q_sh"]), steps="{Z} / (3 × {Q_sh})"))
+            check=lambda d: d["Z"] / (d["N"] * d["Q_sh"]), steps="{Z} / ({N} × {Q_sh})"))
         return items
     dims = [[v(EXC, f"B{r}"), str(v(EXC, f"E{r}")), v(EXC, f"C{r}")] for r in range(69, 84)]
     dims_en = ["Bench height", "Bench face angle", "Cut width", "Maximum digging radius", "Digging radius at floor level",
@@ -315,7 +320,7 @@ def dig_load():
     specs = [[specs_en[i], fmt(v(EXC, f"D{89+i}")), u2.get(v(EXC, f"C{89+i}"), v(EXC, f"C{89+i}"))] for i in range(14)]
     calcs = [
         group("Excavator selection", [sel("M", "waste, CAT 6040"), count("M", "N", "waste"), sel("E", "coal, CAT 6030"), count("E", "F", "coal")],
-              intro="How much bucket capacity the mine needs to dig 7.5 million m³ of waste and 7.5 million m³ of coal a year."),
+              intro=f"How much bucket capacity the mine needs to dig {v(SEL, 'M4')/1e6:.2f} million m³ of waste and {v(SEL, 'E4')/1e6:.2f} million m³ of coal a year."),
         group("Cycle time", [cyc_shovel, cyc_backhoe],
               intro="One cycle = fill the bucket, swing to the truck, dump, swing back."),
         group("Output of the CAT 6040 (waste)", prod("M", "CAT 6040")),
@@ -336,7 +341,7 @@ def dig_load():
         "camera": {"target": [-400, -40, -600], "dir": [0.12, 0.84, 0.53], "radius": 780},
         "summary": "Excavators cut the rock out of the bench face and load it into dump trucks. The team chose a "
                    "22 m³ CAT 6040 face shovel for the waste layers and a 15 m³ CAT 6030 backhoe for the coal. "
-                   "Three of each work the 2.5 km long front.",
+                   f"{int(v(EXC, 'M33'))} CAT 6040 and {int(v(EXC, 'E33'))} CAT 6030 (reserve included) work the 2.5 km long front.",
         "howItWorks": [
             "The excavator stands on the bench floor and pushes its bucket into the face until the bucket is full.",
             "It swings to the waiting truck, opens the bucket to dump, and swings back to the face.",
@@ -354,7 +359,7 @@ def dig_load():
         "keyFigures": [
             {"label": "CAT 6040 output", "value": f"{v(EXC, 'M10'):,.0f} m³/h", "sub": "waste"},
             {"label": "CAT 6030 output", "value": f"{v(EXC, 'E10'):,.0f} m³/h", "sub": "coal"},
-            {"label": "Machines", "value": "3 + 3"},
+            {"label": "Machines", "value": f"{int(v(EXC, 'M33'))} + {int(v(EXC, 'E33'))}", "sub": "waste + coal"},
             {"label": "Unit cost", "value": f"₮{v(EXC, 'M44'):,.0f} / ₮{v(EXC, 'E44'):,.0f}", "sub": "per m³, waste / coal"},
         ],
         "calculations": calcs,
@@ -438,22 +443,22 @@ def dragline():
                C.res("Q_h", "Hourly output", D, "E38", "m³/h"),
                check=lambda d: 3600 * d["E"] * d["K_f"] * d["K_l"] * d["K_o"] / d["t_c"] * d["K_s"] * d["K_rh"],
                steps="3600 × {E} × {K_f} × {K_l} × {K_o} / {t_c} × {K_s} × {K_rh}"),
-        C.make("Shift output", "Q_sh = Q_h · K_u · T_s · T_b · K_mv",
+        C.make("Shift output", "Q_sh = Q_h · K_u · (T_s − T_b) · K_mv",
                [I("Q_h", "Hourly output", D, "E38", "m³/h"), I("K_u", "Time use factor", D, "E44", ""),
                 I("T_s", "Shift length", D, "E45", "h"), I("T_b", "Break time per shift", D, "E46", "h"),
                 I("K_mv", "Face movement factor", D, "E47", "")],
                C.res("Q_sh", "Shift output", D, "E43", "m³/shift"),
-               check=lambda d: d["Q_h"] * d["K_u"] * d["T_s"] * d["T_b"] * d["K_mv"],
-               steps="{Q_h} × {K_u} × {T_s} × {T_b} × {K_mv}"),
-        C.make("Daily output", "Q_day = Q_sh · n_s · 0.83",
+               check=lambda d: d["Q_h"] * d["K_u"] * (d["T_s"] - d["T_b"]) * d["K_mv"],
+               steps="{Q_h} × {K_u} × ({T_s} − {T_b}) × {K_mv}"),
+        C.make("Daily output", "Q_day = Q_sh · n_s",
                [I("Q_sh", "Shift output", D, "E43", "m³/shift"), I("n_s", "Shifts per day", D, "E49", "")],
                C.res("Q_day", "Daily output", D, "E48", "m³/day"),
-               check=lambda d: d["Q_sh"] * d["n_s"] * 0.83, steps="{Q_sh} × {n_s} × 0.83"),
-        C.make("Annual output (by working days)", "Q_yr = Q_day · N_d · K_r · 0.83",
+               check=lambda d: d["Q_sh"] * d["n_s"], steps="{Q_sh} × {n_s}"),
+        C.make("Annual output (by working days)", "Q_yr = Q_day · N_d · K_r",
                [I("Q_day", "Daily output", D, "E48", "m³/day"), I("N_d", "Working days per year", D, "E52", ""),
                 I("K_r", "Technical readiness", D, "E53", "")],
                C.res("Q_yr", "Annual output", D, "E50", "m³/yr"),
-               check=lambda d: d["Q_day"] * d["N_d"] * d["K_r"] * 0.83, steps="{Q_day} × {N_d} × {K_r} × 0.83",
+               check=lambda d: d["Q_day"] * d["N_d"] * d["K_r"], steps="{Q_day} × {N_d} × {K_r}",
                note=f"Waste the dragline must strip per year: {fmt(v(UG, 'E24'))} m³ (input data), so one dragline is enough."),
         C.make("Annual output (by machine hours)", "Q_yr,h = Q_h · T_mh ,  T_mh = 355 · 24 · 0.83",
                [I("Q_h", "Hourly output", D, "E38", "m³/h"), I("T_mh", "Machine hours per year", D, "E54", "h")],
@@ -566,7 +571,7 @@ def haulage():
                check=lambda d: d["n"] * d["E·K_f"] / d["V_b"], steps="{n} × {E·K_f} / {V_b}",
                note="The team's rule: a truck qualifies only if the body is at least 95 % full (K_t ≥ 0.95)."),
         C.make("Trip time (CAT 785C)", "T = t_load + t_spot + t_dump + t_loaded + t_empty ,  t_load = n · t_c",
-               [I("t_load", "Loading (4 passes × 35.39 s)", T, "L58", "s"), I("t_spot", "Spotting at the excavator", T, "N24", "s"),
+               [I("t_load", f"Loading ({v(T, 'L56')} passes × {v(T, 'L23'):.2f} s)", T, "L58", "s"), I("t_spot", "Spotting at the excavator", T, "N24", "s"),
                 I("t_dump", "Dumping", T, "N25", "s"), I("t_loaded", "Travel loaded (from the speed sheet)", T, "N26", "s"),
                 I("t_empty", "Travel empty", T, "N27", "s")],
                C.res("T", "Trip time", T, "L59", "s"),
@@ -591,7 +596,7 @@ def haulage():
         C.make("Fleet operating cost per hour",
                "Z_h = q_f · N · p_f · 1.1 + I_f / 60,000 · 0.1 + I_f / (8,760 · 10) + w_h · N",
                [I("q_f", "Fuel use of one truck", T, "N16", "L/h"), I("N", "Trucks", T, "L61", ""),
-                I("p_f", "Diesel price", T, "J53", "₮/L"), I("I_f", "Fleet investment (21 × ₮5.3 bn)", T, "L62", "₮"),
+                I("p_f", "Diesel price", T, "J53", "₮/L"), I("I_f", f"Fleet investment ({v(T, 'L61')} × ₮{v(T, 'N14')/1e9:.1f} bn)", T, "L62", "₮"),
                 I("w_h", "Driver wage incl. social insurance", T, "D58", "₮/h")],
                C.res("Z_h", "Fleet cost per hour", T, "L64", "₮/h", dp=0),
                check=lambda d: d["q_f"] * d["N"] * d["p_f"] * 1.1 + d["I_f"] / 60000 * 0.1 + d["I_f"] / (8760 * 10) + d["w_h"] * d["N"],
@@ -639,17 +644,23 @@ def haulage():
     ]
     H = HCO
     cost = [
-        C.make("Cost of one truck per shift", "z = wage + social insurance + depreciation + fuel + oil + spares + tyres + other",
+        C.make(f"Cost of one truck per shift ({v(H, 'F19')})", "z = wage + social insurance + depreciation + fuel + oil + spares + tyres + other",
                [I("wage", "Driver wage (₮5.5 M/month ÷ 14 shifts)", H, "E9", "₮"), I("si", "Social insurance (12.5 %)", H, "E15", "₮"),
-                I("dep", "Depreciation (₮3.514 bn, 10 years)", H, "E17", "₮"), I("fuel", "Fuel (50 L/h × ₮4,500 × 12 h × 0.83)", H, "E20", "₮"),
+                I("dep", f"Depreciation (₮{v(H, 'E18')/1e9:.1f} bn, {v(H, 'E19')} years)", H, "E17", "₮"),
+                I("fuel", f"Fuel ({fmt(v(H, 'E22'))} L/h × ₮{v(H, 'E21'):,.0f} × {fmt(v(H, 'E14'))} h × {v(H, 'E23')})", H, "E20", "₮"),
                 I("oil", "Oil (15 % of fuel)", H, "E24", "₮"), I("spares", "Spare parts", H, "E25", "₮"),
                 I("tyres", "Tyres (6 × US$10,000, 16,000 h)", H, "E26", "₮"), I("other", "Other (10 %)", H, "E28", "₮")],
                C.res("z", "One truck per shift", value=sum(v(H, c) for c in ["E9", "E15", "E17", "E20", "E24", "E25", "E26", "E28"]), unit="₮/shift", dp=0),
                check=lambda d: sum(d[k] for k in ["wage", "si", "dep", "fuel", "oil", "spares", "tyres", "other"]),
                steps="{wage} + {si} + {dep} + {fuel} + {oil} + {spares} + {tyres} + {other}"),
+        C.make("Fleet cost per shift", "Z_sh = z · N",
+               [I("z", "One truck per shift", value=sum(v(H, c) for c in ["E9", "E15", "E17", "E20", "E24", "E25", "E26", "E28"]), unit="₮"),
+                I("N", "Trucks (from the truck selection)", H, "E29", "")],
+               C.res("Z_sh", "Fleet cost per shift", H, "E8", "₮/shift", dp=0),
+               check=lambda d: d["z"] * d["N"], steps="{z} × {N}"),
         C.make("Haulage cost per cubic metre", "c = Z_sh · n_sh / A_yr",
-               [I("Z_sh", "Fleet cost per shift (18 trucks)", H, "E8", "₮"), I("n_sh", "Shifts per year", H, "E7", ""),
-                I("A_yr", "Volume per year", H, "E5", "m³")],
+               [I("Z_sh", f"Fleet cost per shift ({v(H, 'E29')} trucks)", H, "E8", "₮"), I("n_sh", "Shifts per year", H, "E7", ""),
+                I("A_yr", "Rock hauled by truck per year (coal and waste)", H, "E5", "m³")],
                C.res("c", "Haulage cost", H, "E4", "₮/m³", dp=1),
                check=lambda d: d["Z_sh"] * d["n_sh"] / d["A_yr"], steps="{Z_sh} × {n_sh} / {A_yr}",
                note="This is the haulage unit cost used in the total cost summary."),
@@ -693,7 +704,7 @@ def haulage():
                    "compared nine truck models and chose the CAT 785C: four passes of the 22 m³ bucket fill its body "
                    "99 %, at the lowest cost per cubic metre.",
         "howItWorks": [
-            "The truck backs up to the excavator and is loaded in 4 passes (about 2.4 minutes).",
+            f"The truck backs up to the excavator and is loaded in {v(TRK, 'L56')} passes (about {v(TRK, 'L58')/60:.1f} minutes).",
             "It drives 3.8 km loaded: face road, connector, an 8 % ramp, the surface road and the dump road (10.1 minutes).",
             "It tips its load at the dump edge (48 s); a bulldozer pushes the rock over.",
             "It drives back empty (8.2 minutes) and spots at the excavator again (90 s).",
@@ -768,7 +779,7 @@ def dumping():
                C.res("V_h,e", "Waste per hour", O, "E19", "m³/h"),
                check=lambda d: d["Q_h"] * d["N_e"], steps="{Q_h} × {N_e}"),
         C.make("Trucks tipping per hour", "N_h = V_h,e · γ / q",
-               [I("V_h,e", "Waste per hour", O, "E19", "m³/h"), I("γ", "Loose density used", O, "E27", "t/m³"),
+               [I("V_h,e", "Waste per hour", O, "E19", "m³/h"), I("γ", "Loose density of waste (2.2 / 1.45)", O, "E27", "t/m³"),
                 I("q", "Rock in one truck", O, "E26", "t")],
                C.res("N_h", "Trucks per hour", O, "E25", ""),
                check=lambda d: d["V_h,e"] * d["γ"] / d["q"], steps="{V_h,e} × {γ} / {q}"),
@@ -861,35 +872,37 @@ def coal_seams():
     props = [["Compressive strength", f"{fmt(v(UG, 'E2'))} MPa", f"{fmt(v(UG, 'E4'))} MPa"],
              ["Tensile strength", f"{fmt(v(UG, 'E3'))} MPa", f"{fmt(v(UG, 'E5'))} MPa"],
              ["Density", f"{fmt(v(UG, 'E6'))} t/m³", f"{fmt(v(UG, 'E7'))} t/m³"],
-             ["Shear strength (sheet)", f"{v(UG, 'E8'):.2f} MPa", f"{v(UG, 'E9'):.2f} MPa"],
-             ["Brittleness σc/σt (sheet)", f"{v(UG, 'E10'):.2f}", f"{v(UG, 'E11'):.2f}"],
-             ["Hardness f (sheet)", f"{v(UG, 'E12'):.2f}", f"{v(UG, 'E13'):.2f}"]]
+             ["Shear strength", f"{v(UG, 'E8'):.2f} MPa", f"{v(UG, 'E9'):.2f} MPa"],
+             ["Brittleness σc/σt", f"{v(UG, 'E10'):.2f}", f"{v(UG, 'E11'):.2f}"],
+             ["Hardness f", f"{v(UG, 'E12'):.2f}", f"{v(UG, 'E13'):.2f}"]]
     calcs = [group("Layers and rock", [
         table("Layers in the model", ["Layer", "Depth", "Thickness", "Colour", "Removed by"], strata,
               note="Depths from the model specs (v11). The workbook uses 10 m for every coal seam and waste layers of 10, 20 and 50 m."),
         table("Rock properties", ["Property", "Coal", "Waste (soil)"], props, refs=[ref(UG, "B2:F13")]),
-        C.make("Brittleness", "m = σ_c / σ_t",
-               [I("σ_c", "Compressive strength", UG, "E4", "MPa"), I("σ_t", "Tensile strength", UG, "E5", "MPa")],
-               C.res("m", "Brittleness (sheet row 5, first value)", UG, "E10", "", dp=2),
+        C.make("Brittleness (coal)", "m = σ_c / σ_t",
+               [I("σ_c", "Compressive strength of coal", UG, "E2", "MPa"), I("σ_t", "Tensile strength of coal", UG, "E3", "MPa")],
+               C.res("m", "Brittleness of coal", UG, "E10", "", dp=2),
                check=lambda d: d["σ_c"] / d["σ_t"], steps="{σ_c} / {σ_t}"),
         C.make("Hardness coefficient (waste)", "f = σ_c / 30 + √(σ_c / 3)",
                [I("σ_c", "Compressive strength of waste", UG, "E4", "MPa")],
                C.res("f", "Hardness coefficient", UG, "E13", "", dp=2),
                check=lambda d: d["σ_c"] / 30 + math.sqrt(d["σ_c"] / 3), steps="{σ_c} / 30 + √({σ_c} / 3)"),
     ]), group("Coal production", [
-        C.make("Annual coal output", "Q = A · h · L_f · n",
-               [I("A", "Working area width", UG, "E21", "m"), I("h", "Coal bench height", UG, "E15", "m"),
-                I("L_f", "Front length", UG, "E20", "m"), I("n", "Coal seams", UG, "E14", "")],
+        C.make("Annual coal output", "Q = h · L_f · (A · (n − 1) + A_d)",
+               [I("h", "Coal bench height", UG, "E15", "m"), I("L_f", "Front length", UG, "E20", "m"),
+                I("A", "Yearly advance of seams 1 and 2", UG, "E21", "m"), I("n", "Coal seams", UG, "E14", ""),
+                I("A_d", "Yearly advance of seam 3 (dragline strip)", UG, "E22", "m")],
                C.res("Q", "Coal per year", UG, "E23", "m³/yr"),
-               check=lambda d: d["A"] * d["h"] * d["L_f"] * d["n"], steps="{A} × {h} × {L_f} × {n}"),
+               check=lambda d: d["h"] * d["L_f"] * (d["A"] * (d["n"] - 1) + d["A_d"]), steps="{h} × {L_f} × ({A} × ({n} − 1) + {A_d})"),
         C.make("Annual coal output in tonnes", "Q_t = Q · γ_coal",
                [I("Q", "Coal per year", UG, "E23", "m³/yr"), I("γ_coal", "Coal density", UG, "E6", "t/m³")],
                C.res("Q_t", "Coal per year", UG, "F23", "t/yr"),
                check=lambda d: d["Q"] * d["γ_coal"], steps="{Q} × {γ_coal}"),
-        C.make("Coal digging cost (CAT 6030)", "c = Z / (3 · Q_sh)",
-               [I("Z", "Cost per shift (3 machines)", EXC, "E45", "₮"), I("Q_sh", "Shift output of one machine", EXC, "E16", "m³")],
+        C.make("Coal digging cost (CAT 6030)", "c = Z / (N · Q_sh)",
+               [I("Z", f"Cost per shift ({int(v(EXC, 'E33'))} machines)", EXC, "E45", "₮"), I("N", "Excavators", EXC, "E33", ""),
+                I("Q_sh", "Shift output of one machine", EXC, "E16", "m³")],
                C.res("c", "Cost per m³ of coal", EXC, "E44", "₮/m³", dp=1),
-               check=lambda d: d["Z"] / (3 * d["Q_sh"]), steps="{Z} / (3 × {Q_sh})"),
+               check=lambda d: d["Z"] / (d["N"] * d["Q_sh"]), steps="{Z} / ({N} × {Q_sh})"),
     ])]
     return {
         "id": "coal-seams", "kind": "stop", "badge": "Stop A", "aliases": ["a", "coal", "seams", "geology", "layers"],
@@ -1085,51 +1098,36 @@ def lighting():
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# Review notes (workbook audit, 2026-11-29). Shown in the app only with ?review=1. Numbers marked "≈" are recomputed
-# from the workbook's own inputs with the change described.
+# Review notes. Shown in the app only with ?review=1. The workbook audit of 2026-11-29 found 10 errors that changed key
+# results; they were corrected in the workbook on 2026-11-30 (its sheet 'Засвар' lists every change). What is left
+# below are points that need an engineering decision by the team. Numbers marked "≈" are recomputed from the
+# workbook's own inputs with the change described.
 # ---------------------------------------------------------------------------------------------------------------
 REVIEW = {
     "overview": [
-        ("fix", "Total cost: the haulage line uses ₮8,616/m³ (fleet cost ÷ 6.5 Mm³) × 15 Mm³ = ₮129.2 bn, 2.3 times the fleet's own yearly cost on the haulage sheet (₮56.0 bn). With ₮56.0 bn the total is ≈ ₮100.3 bn, ≈ ₮8,360 per tonne of coal."),
-        ("fix", "Annual volumes: coal assumes all 3 seams advance 100 m a year, but the dragline stripping above seam 3 uses 50 m. Either the dragline strips 12.5 Mm³ (ratio ≈ 1.67 m³/t) or seam 3 gives half the coal (6.25 Mm³ in all, ratio ≈ 1.375 m³/t)."),
-        ("check", "13 cells read from two other files (a 'process (3).xlsx' in another user's Downloads and 'Copy of process op.xlsx' on OneDrive). They hold frozen values, for example a 6.5 Mm³ capacity, instead of this workbook's 7.5 Mm³."),
+        ("check", "The 18 trucks are sized for the waste excavators, and coal haulage is costed at the same rate per m³. By the selection sheet's own truck output, 18 trucks move about 14–18 Mm³ a year, enough for the 13.75 Mm³ hauled."),
         ("minor", "Drilling and blasting and the dump bulldozer have no cost in the total."),
     ],
-    "dig-load": [
-        ("fix", "Electricity (and the 15 % oil that follows it) is counted for one excavator, while wages, depreciation and repairs are for three. For three machines: ≈ ₮2,182/m³ (CAT 6040) and ≈ ₮2,012/m³ (CAT 6030) instead of ₮1,328 and ₮1,128."),
-        ("fix", "With the reserve factor the sheet needs 3.38 coal and 3.15 waste excavators, which round up to 4 each. Even without reserve, 3 CAT 6030 dig 7.32 Mm³ a year, 97.6 % of the 7.5 Mm³ plan."),
-        ("check", "Bench height (cells E5, M5) comes from another file ([1]ugugdul!E4 = 10). In this workbook ugugdul!E4 is the waste strength, 50 MPa; the bench height is ugugdul!E15."),
-        ("minor", "The CAT 6040 cycle reuses the 15 m³ fill time (9.81 s); for 22 m³ the same formula gives 10.05 s (cycle 43.45 s)."),
-        ("minor", "Annual output by machine hours applies the 0.8 readiness factor twice (it is already inside the 5,657 h)."),
-    ],
     "dragline": [
-        ("fix", "Shift output multiplies by the 2 h break time (E46) as if it were a factor. With a 10 h working shift it is ≈ 15,484 m³/shift, not 37,161. As written, one day's output equals 30.8 hours of full-rate digging; the day and year formulas also apply 0.83 again."),
-        ("fix", "The selected dumping radius, 102 m, is below the 117.9 m the sheet requires (its own check F19 is FALSE). The formula also subtracts a constant 30 m; without it the requirement is 147.9 m."),
         ("check", "Hourly output multiplies by the swell factor 1.35 and by the rehandling coefficient 0.40. The usual form divides by the swell factor, which gives ≈ 2,754 m³/h before any rehandling allowance."),
         ("check", "The average swing time is 2.2 s for a 91° swing, which is very short for a dragline with a 50 m³ bucket (the presentation's example used a 60 s cycle)."),
-        ("check", "Repair factor 5.4×10⁻⁵ is 10 times the excavators' 5.5×10⁻⁶ and makes repairs 69 % of the shift cost. With 5.4×10⁻⁶ the unit cost is ≈ ₮1,378/m³."),
-        ("check", "The swell factor in the geometry (E9 = 1.6) is linked to the coal density cell ugugdul!E6; the output uses 1.35. The block length is 1,050 m here and 2,500 m in the input data (a strip would take ≈ 110 days, not 46)."),
+        ("check", "The required dumping radius subtracts a constant 30 m. Without it the requirement is ≈ 130.7 m, more than the selected 102 m."),
+        ("check", "The block length is 1,050 m here and 2,500 m in the input data (a strip would take ≈ 218 days, not 92)."),
     ],
     "haulage": [
-        ("fix", "Loading time uses the coal backhoe's cycle (35.39 s) for the waste trucks, which the CAT 6040 loads (43.21 s). With 43.21 s: trip 23.4 min, 6 trucks per excavator, 18 trucks, ≈ ₮2,284/m³. The CAT 785C still ranks first."),
-        ("fix", "The haulage cost sheet (₮8,616/m³, used in the total) is built for 18 CAT 777E trucks (₮3.514 bn each, 50 L/h) and 6.5 Mm³ a year, not for the 21 CAT 785C chosen on the selection sheet. Its fleet cost per shift (78,877,247) is typed in, = 18 × 4,382,069."),
-        ("check", "The truck comparison uses rock of 2.7 t/m³ (input data: 2.2) and two swell factors (1.3 for five trucks, 1.6 for four). Tyre cost (row 39) is empty, so tyres are missing from the comparison."),
-        ("check", "Selection costs are per loose m³ in the body; per bank m³ (× 1.45) the CAT 785C costs ≈ ₮3,238/m³. Depreciation uses 8,760 h a year; trucks work about 7,070 h."),
+        ("check", "Tyre cost (row 39) is empty in the truck comparison. Selection costs are per loose m³ (per bank m³, × 1.45, the CAT 785C costs ≈ ₮3,314/m³), and depreciation uses 8,760 h a year while trucks work about 7,070 h."),
         ("minor", "Speeds: empty trucks on the surface road are slower (18.2 km/h) than loaded (25 km/h); the empty ramp speed 31.0 km/h is above the 30 km/h ramp limit. Average speeds are simple averages; distance-weighted they are 22.6 and 27.9 km/h."),
-        ("minor", "Productivity sheet: output multiplies the payload by K_s·K_f (+17 %), and 92 t of this rock is 72.5 m³ loose, more than the 60.2 m³ body."),
+        ("minor", "The productivity sheet (HAUAL BUTEL) still uses a 92 t CAT 777E and a 15 m³ excavator, and multiplies the payload by K_s·K_f (+17 %)."),
     ],
     "dumping": [
-        ("fix", "The 'loose density' (E27 = 1.3) is linked to the coal swell factor. Waste loose density is 2.2 / 1.45 ≈ 1.52 t/m³."),
-        ("check", "Typed values: 6.5 Mm³ a year (E13), excavator output 409.3 m³/h (E20, the excavator sheet gives 747.7) and the spill area 9.86 m² (E48). The truck data (60.2 m³, 6.105 m body, 97.5 t) are for the CAT 777E, not the CAT 785C."),
-        ("check", "F48 has a misplaced bracket (the cot difference sits inside COT), so it returns 106 m²; that is why E48 was typed."),
+        ("check", "F48 has a misplaced bracket (the cot difference sits inside COT), so the spill area E48 = 9.86 m² is typed. The truck data (60.2 m³, 6.105 m body) are for the CAT 777E, and the payload (97.5 t) uses the coal density."),
         ("minor", "The rock type reads 'granodiorite-porphyry' (from another template). The sheet's note says 2 pushes; the formula gives 4.39."),
     ],
     "coal-seams": [
-        ("fix", "Rows 4–6 of the input sheet mix the coal and waste columns. Consistent values: coal brittleness 8.30, shear strength 9.63 MPa, f 4.91; waste 7.46, 12.79 MPa, 5.75."),
         ("minor", "Layer thicknesses differ: workbook seams 10/10/10 m and waste 10/20/50 m; model seams 10/10/12 m and waste 20/10/50 m; presentation seams 11/11/22 m."),
     ],
     "road-upkeep": [
-        ("check", "Social insurance here is 27 % (other sheets 12.5–13.5 %); the road area (12,614,000 m²) is typed in from another file; working days are 320 here and 350 elsewhere."),
+        ("check", "Social insurance here is 27 % (other sheets 12.5–13.5 %); working days are 320 here and 350 elsewhere. The road area (12,614,000 m²) comes from another file and is now written in as a number."),
     ],
     "central-ramp": [
         ("check", "The central ramp (13.4 %) is steeper than the 8 % design grade used for truck speeds."),
