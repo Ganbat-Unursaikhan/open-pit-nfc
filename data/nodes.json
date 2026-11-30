@@ -33,8 +33,8 @@
   }
  },
  "stats": {
-  "calculations": 102,
-  "verifiedAgainstWorkbook": 102
+  "calculations": 103,
+  "verifiedAgainstWorkbook": 103
  },
  "settings": {
   "reviewNotes": "Shown only when the address has review=1, for example ?tag=dragline&review=1"
@@ -89,8 +89,8 @@
    "keyFigures": [
     {
      "label": "Coal per year",
-     "value": "12 Mt",
-     "sub": "7.5 Mm³"
+     "value": "10 Mt",
+     "sub": "6.2 Mm³"
     },
     {
      "label": "Waste per year",
@@ -98,11 +98,11 @@
     },
     {
      "label": "Stripping ratio",
-     "value": "1.15 m³/t"
+     "value": "1.38 m³/t"
     },
     {
      "label": "Cost per tonne of coal",
-     "value": "₮14,463"
+     "value": "₮12,515"
     }
    ],
    "figures": [
@@ -159,20 +159,8 @@
      "items": [
       {
        "title": "Annual coal output",
-       "formula": "Q = A · h · L_f · n",
+       "formula": "Q = h · L_f · (A · (n − 1) + A_d)",
        "inputs": [
-        {
-         "sym": "A",
-         "name": "Working area width (truck-shovel)",
-         "value": 100,
-         "display": "100",
-         "unit": "m",
-         "ref": {
-          "sheet": "ugugdul",
-          "sheetEn": "Input data",
-          "cell": "E21"
-         }
-        },
         {
          "sym": "h",
          "name": "Coal bench height",
@@ -198,6 +186,18 @@
          }
         },
         {
+         "sym": "A",
+         "name": "Yearly advance of seams 1 and 2 (truck-shovel)",
+         "value": 100,
+         "display": "100",
+         "unit": "m",
+         "ref": {
+          "sheet": "ugugdul",
+          "sheetEn": "Input data",
+          "cell": "E21"
+         }
+        },
+        {
          "sym": "n",
          "name": "Number of coal seams",
          "value": 3,
@@ -208,13 +208,25 @@
           "sheetEn": "Input data",
           "cell": "E14"
          }
+        },
+        {
+         "sym": "A_d",
+         "name": "Yearly advance of seam 3 (dragline strip)",
+         "value": 50,
+         "display": "50",
+         "unit": "m",
+         "ref": {
+          "sheet": "ugugdul",
+          "sheetEn": "Input data",
+          "cell": "E22"
+         }
         }
        ],
        "result": {
         "sym": "Q",
         "name": "Coal per year",
-        "value": 7500000,
-        "display": "7,500,000",
+        "value": 6250000,
+        "display": "6,250,000",
         "unit": "m³/yr",
         "ref": {
          "sheet": "ugugdul",
@@ -222,7 +234,8 @@
          "cell": "E23"
         }
        },
-       "steps": "100 × 10 × 2,500 × 3 = 7,500,000 m³/yr",
+       "steps": "10 × 2,500 × (100 × (3 − 1) + 50) = 6,250,000 m³/yr",
+       "explain": "Seams 1 and 2 advance with the truck-shovel benches; seam 3 can only advance as fast as the dragline strips the rock above it.",
        "verified": true
       },
       {
@@ -232,8 +245,8 @@
         {
          "sym": "Q",
          "name": "Coal per year",
-         "value": 7500000,
-         "display": "7,500,000",
+         "value": 6250000,
+         "display": "6,250,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -257,8 +270,8 @@
        "result": {
         "sym": "Q_t",
         "name": "Coal per year",
-        "value": 12000000,
-        "display": "12,000,000",
+        "value": 10000000,
+        "display": "10,000,000",
         "unit": "t/yr",
         "ref": {
          "sheet": "ugugdul",
@@ -266,7 +279,7 @@
          "cell": "F23"
         }
        },
-       "steps": "7,500,000 × 1.6 = 12,000,000 t/yr",
+       "steps": "6,250,000 × 1.6 = 10,000,000 t/yr",
        "verified": true
       },
       {
@@ -456,8 +469,8 @@
         {
          "sym": "Q",
          "name": "Coal",
-         "value": 7500000,
-         "display": "7,500,000",
+         "value": 6250000,
+         "display": "6,250,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -469,8 +482,8 @@
        "result": {
         "sym": "V_tot",
         "name": "Coal and waste per year",
-        "value": 21250000,
-        "display": "21,250,000",
+        "value": 20000000,
+        "display": "20,000,000",
         "unit": "m³/yr",
         "ref": {
          "sheet": "ugugdul",
@@ -478,7 +491,7 @@
          "cell": "E29"
         }
        },
-       "steps": "13,750,000 + 7,500,000 = 21,250,000 m³/yr",
+       "steps": "13,750,000 + 6,250,000 = 20,000,000 m³/yr",
        "verified": true
       },
       {
@@ -488,8 +501,8 @@
         {
          "sym": "V_tot",
          "name": "Coal and waste",
-         "value": 21250000,
-         "display": "21,250,000",
+         "value": 20000000,
+         "display": "20,000,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -513,8 +526,8 @@
        "result": {
         "sym": "V_truck",
         "name": "Hauled by truck",
-        "value": 15000000,
-        "display": "15,000,000",
+        "value": 13750000,
+        "display": "13,750,000",
         "unit": "m³/yr",
         "ref": {
          "sheet": "ugugdul",
@@ -522,7 +535,7 @@
          "cell": "E30"
         }
        },
-       "steps": "21,250,000 − 6,250,000 = 15,000,000 m³/yr",
+       "steps": "20,000,000 − 6,250,000 = 13,750,000 m³/yr",
        "verified": true
       },
       {
@@ -544,8 +557,8 @@
         {
          "sym": "Q_t",
          "name": "Coal",
-         "value": 12000000,
-         "display": "12,000,000",
+         "value": 10000000,
+         "display": "10,000,000",
          "unit": "t/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -557,8 +570,8 @@
        "result": {
         "sym": "K_sr",
         "name": "Waste per tonne of coal",
-        "value": 1.1458333333333333,
-        "display": "1.146",
+        "value": 1.375,
+        "display": "1.375",
         "unit": "m³/t",
         "ref": {
          "sheet": "ugugdul",
@@ -566,7 +579,7 @@
          "cell": "E31"
         }
        },
-       "steps": "13,750,000 / 12,000,000 = 1.146 m³/t",
+       "steps": "13,750,000 / 10,000,000 = 1.375 m³/t",
        "explain": "How many cubic metres of waste must be removed for each tonne of coal.",
        "verified": true
       }
@@ -591,55 +604,55 @@
         [
          "Coal digging and loading",
          "CAT 6030",
-         "14,540,167",
-         "1,128",
-         "7,500,000",
-         "₮8.46 bn",
-         "4.9%"
+         "25,931,973",
+         "2,012",
+         "6,250,000",
+         "₮12.57 bn",
+         "10.0%"
         ],
         [
          "Waste digging and loading",
          "CAT 6040",
-         "17,691,885",
-         "1,328",
+         "38,778,255",
+         "2,193",
          "7,500,000",
-         "₮9.96 bn",
-         "5.7%"
+         "₮16.45 bn",
+         "13.1%"
         ],
         [
          "Truck haulage",
          "CAT 785C",
-         "78,877,247",
-         "8,616",
-         "15,000,000",
-         "₮129.24 bn",
-         "74.5%"
+         "102,520,609",
+         "5,294",
+         "13,750,000",
+         "₮72.79 bn",
+         "58.2%"
         ],
         [
          "Dragline stripping",
          "CAT 8200",
-         "138,162,033",
-         "3,718",
+         "51,210,307",
+         "3,307",
          "6,250,000",
-         "₮23.24 bn",
-         "13.4%"
+         "₮20.67 bn",
+         "16.5%"
         ],
         [
          "Auxiliary work (grading)",
          "CAT 16M",
          "3,756,702",
-         "126",
-         "21,250,000",
+         "133",
+         "20,000,000",
          "₮2.67 bn",
-         "1.5%"
+         "2.1%"
         ],
         [
          "Total",
          "",
-         "253,028,034",
+         "222,197,846",
          "",
          "",
-         "₮173.56 bn",
+         "₮125.15 bn",
          "100%"
         ]
        ],
@@ -658,8 +671,8 @@
         {
          "sym": "Z_yr",
          "name": "Total cost per year",
-         "value": 173557989805.60574,
-         "display": "173.56 bn",
+         "value": 125146443804.862,
+         "display": "125.15 bn",
          "unit": "₮/yr",
          "ref": {
           "sheet": "niit zardal ",
@@ -670,8 +683,8 @@
         {
          "sym": "Q_t",
          "name": "Coal per year",
-         "value": 12000000,
-         "display": "12,000,000",
+         "value": 10000000,
+         "display": "10,000,000",
          "unit": "t/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -683,8 +696,8 @@
        "result": {
         "sym": "c_t",
         "name": "Cost per tonne of coal",
-        "value": 14463.165817133811,
-        "display": "14,463",
+        "value": 12514.6443804862,
+        "display": "12,515",
         "unit": "₮/t",
         "ref": {
          "sheet": "niit zardal ",
@@ -692,7 +705,7 @@
          "cell": "G13"
         }
        },
-       "steps": "173.56 bn / 12,000,000 = 14,463 ₮/t",
+       "steps": "125.15 bn / 10,000,000 = 12,515 ₮/t",
        "verified": true
       },
       {
@@ -702,8 +715,8 @@
         {
          "sym": "Z_yr",
          "name": "Total cost per year",
-         "value": 173557989805.60574,
-         "display": "173.56 bn",
+         "value": 125146443804.862,
+         "display": "125.15 bn",
          "unit": "₮/yr",
          "ref": {
           "sheet": "niit zardal ",
@@ -714,8 +727,8 @@
         {
          "sym": "V_tot",
          "name": "Coal and waste",
-         "value": 21250000,
-         "display": "21,250,000",
+         "value": 20000000,
+         "display": "20,000,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -727,8 +740,8 @@
        "result": {
         "sym": "c_r",
         "name": "Cost per m³ of rock",
-        "value": 8167.434814381447,
-        "display": "8,167",
+        "value": 6257.3221902431,
+        "display": "6,257",
         "unit": "₮/m³",
         "ref": {
          "sheet": "niit zardal ",
@@ -736,7 +749,7 @@
          "cell": "G11"
         }
        },
-       "steps": "173.56 bn / 21,250,000 = 8,167 ₮/m³",
+       "steps": "125.15 bn / 20,000,000 = 6,257 ₮/m³",
        "verified": true
       }
      ]
@@ -749,16 +762,8 @@
    ],
    "review": [
     {
-     "level": "fix",
-     "text": "Total cost: the haulage line uses ₮8,616/m³ (fleet cost ÷ 6.5 Mm³) × 15 Mm³ = ₮129.2 bn, 2.3 times the fleet's own yearly cost on the haulage sheet (₮56.0 bn). With ₮56.0 bn the total is ≈ ₮100.3 bn, ≈ ₮8,360 per tonne of coal."
-    },
-    {
-     "level": "fix",
-     "text": "Annual volumes: coal assumes all 3 seams advance 100 m a year, but the dragline stripping above seam 3 uses 50 m. Either the dragline strips 12.5 Mm³ (ratio ≈ 1.67 m³/t) or seam 3 gives half the coal (6.25 Mm³ in all, ratio ≈ 1.375 m³/t)."
-    },
-    {
      "level": "check",
-     "text": "13 cells read from two other files (a 'process (3).xlsx' in another user's Downloads and 'Copy of process op.xlsx' on OneDrive). They hold frozen values, for example a 6.5 Mm³ capacity, instead of this workbook's 7.5 Mm³."
+     "text": "The 18 trucks are sized for the waste excavators, and coal haulage is costed at the same rate per m³. By the selection sheet's own truck output, 18 trucks move about 14–18 Mm³ a year, enough for the 13.75 Mm³ hauled."
     },
     {
      "level": "minor",
@@ -812,7 +817,7 @@
     ],
     "radius": 780
    },
-   "summary": "Excavators cut the rock out of the bench face and load it into dump trucks. The team chose a 22 m³ CAT 6040 face shovel for the waste layers and a 15 m³ CAT 6030 backhoe for the coal. Three of each work the 2.5 km long front.",
+   "summary": "Excavators cut the rock out of the bench face and load it into dump trucks. The team chose a 22 m³ CAT 6040 face shovel for the waste layers and a 15 m³ CAT 6030 backhoe for the coal. 4 CAT 6040 and 3 CAT 6030 (reserve included) work the 2.5 km long front.",
    "howItWorks": [
     "The excavator stands on the bench floor and pushes its bucket into the face until the bucket is full.",
     "It swings to the waiting truck, opens the bucket to dump, and swings back to the face.",
@@ -833,7 +838,7 @@
    "keyFigures": [
     {
      "label": "CAT 6040 output",
-     "value": "748 m³/h",
+     "value": "744 m³/h",
      "sub": "waste"
     },
     {
@@ -843,11 +848,12 @@
     },
     {
      "label": "Machines",
-     "value": "3 + 3"
+     "value": "4 + 3",
+     "sub": "waste + coal"
     },
     {
      "label": "Unit cost",
-     "value": "₮1,328 / ₮1,128",
+     "value": "₮2,193 / ₮2,012",
      "sub": "per m³, waste / coal"
     }
    ],
@@ -874,8 +880,8 @@
         {
          "sym": "t_c",
          "name": "Cycle time",
-         "value": 43.2131924990433,
-         "display": "43.21",
+         "value": 43.4541797312745,
+         "display": "43.45",
          "unit": "s",
          "ref": {
           "sheet": "Экска сонголт",
@@ -1007,8 +1013,8 @@
        "result": {
         "sym": "E_req",
         "name": "Bucket capacity needed in total",
-        "value": 54.41337049022109,
-        "display": "54.41",
+        "value": 54.7168178124966,
+        "display": "54.72",
         "unit": "m³",
         "ref": {
          "sheet": "Экска сонголт",
@@ -1016,7 +1022,7 @@
          "cell": "M9"
         }
        },
-       "steps": "7,500,000 × 43.21 × 1.45 / (3600 × 0.9 × 0.8 × 0.7 × 0.85 × 12 × 0.833 × 0.8 × 2 × 350) = 54.41 m³",
+       "steps": "7,500,000 × 43.45 × 1.45 / (3600 × 0.9 × 0.8 × 0.7 × 0.85 × 12 × 0.833 × 0.8 × 2 × 350) = 54.72 m³",
        "verified": true
       },
       {
@@ -1026,8 +1032,8 @@
         {
          "sym": "E_req",
          "name": "Bucket capacity needed",
-         "value": 54.41337049022109,
-         "display": "54.41",
+         "value": 54.7168178124966,
+         "display": "54.72",
          "unit": "m³",
          "ref": {
           "sheet": "Экска сонголт",
@@ -1051,8 +1057,8 @@
        "result": {
         "sym": "N",
         "name": "Excavators (ratio)",
-        "value": 2.473335022282777,
-        "display": "2.47",
+        "value": 2.48712808238621,
+        "display": "2.49",
         "unit": "",
         "ref": {
          "sheet": "Экска сонголт",
@@ -1060,7 +1066,7 @@
          "cell": "N22"
         }
        },
-       "steps": "54.41 / 22 = 2.47",
+       "steps": "54.72 / 22 = 2.49",
        "note": "Rounded up to 3 machines.",
        "verified": true
       },
@@ -1071,8 +1077,8 @@
         {
          "sym": "Q",
          "name": "Volume to dig per year",
-         "value": 7500000,
-         "display": "7,500,000",
+         "value": 6250000,
+         "display": "6,250,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "Экска сонголт",
@@ -1216,8 +1222,8 @@
        "result": {
         "sym": "E_req",
         "name": "Bucket capacity needed in total",
-        "value": 40.86589348056218,
-        "display": "40.87",
+        "value": 34.0549112338018,
+        "display": "34.05",
         "unit": "m³",
         "ref": {
          "sheet": "Экска сонголт",
@@ -1225,7 +1231,7 @@
          "cell": "E9"
         }
        },
-       "steps": "7,500,000 × 35.39 × 1.3 / (3600 × 0.9 × 0.73 × 0.75 × 0.85 × 12 × 0.833 × 0.8 × 2 × 350) = 40.87 m³",
+       "steps": "6,250,000 × 35.39 × 1.3 / (3600 × 0.9 × 0.73 × 0.75 × 0.85 × 12 × 0.833 × 0.8 × 2 × 350) = 34.05 m³",
        "verified": true
       },
       {
@@ -1235,8 +1241,8 @@
         {
          "sym": "E_req",
          "name": "Bucket capacity needed",
-         "value": 40.86589348056218,
-         "display": "40.87",
+         "value": 34.0549112338018,
+         "display": "34.05",
          "unit": "m³",
          "ref": {
           "sheet": "Экска сонголт",
@@ -1260,8 +1266,8 @@
        "result": {
         "sym": "N",
         "name": "Excavators (ratio)",
-        "value": 2.7243928987041452,
-        "display": "2.72",
+        "value": 2.27032741558679,
+        "display": "2.27",
         "unit": "",
         "ref": {
          "sheet": "Экска сонголт",
@@ -1269,19 +1275,19 @@
          "cell": "F22"
         }
        },
-       "steps": "40.87 / 15 = 2.72",
+       "steps": "34.05 / 15 = 2.27",
        "note": "Rounded up to 3 machines.",
        "verified": true
       }
      ],
-     "intro": "How much bucket capacity the mine needs to dig 7.5 million m³ of waste and 7.5 million m³ of coal a year."
+     "intro": "How much bucket capacity the mine needs to dig 7.50 million m³ of waste and 6.25 million m³ of coal a year."
     },
     {
      "group": "Cycle time",
      "items": [
       {
        "title": "Cycle time of the CAT 6040 face shovel (waste)",
-       "formula": "t_c = 2 · t_sw + t_fill + t_dump ,  t_sw = φ · t_p / φ_p",
+       "formula": "t_c = 2 · t_sw + t_fill + t_dump ,  t_sw = φ · t_p / φ_p ,  t_fill = 194·d²/E + E/(0.11·E + 0.6) ,  d = 0.2·E^(1/3)",
        "inputs": [
         {
          "sym": "φ",
@@ -1320,15 +1326,15 @@
          }
         },
         {
-         "sym": "t_fill",
-         "name": "Bucket fill time",
-         "value": 9.813192499043307,
-         "display": "9.813",
-         "unit": "s",
+         "sym": "E",
+         "name": "Bucket capacity",
+         "value": 22,
+         "display": "22",
+         "unit": "m³",
          "ref": {
           "sheet": "Экска сонголт",
           "sheetEn": "Excavator selection",
-          "cell": "E29"
+          "cell": "M23"
          }
         },
         {
@@ -1347,8 +1353,8 @@
        "result": {
         "sym": "t_c",
         "name": "Cycle time",
-        "value": 43.2131924990433,
-        "display": "43.21",
+        "value": 43.4541797312745,
+        "display": "43.45",
         "unit": "s",
         "ref": {
          "sheet": "Экска сонголт",
@@ -1356,7 +1362,7 @@
          "cell": "M27"
         }
        },
-       "steps": "2 × 66 × 18 / 90 + 9.813 + 7 = 43.21 s",
+       "steps": "2 × 66 × 18 / 90 + (194 × (0.2 × 22^(1/3))² / 22 + 22 / (0.11 × 22 + 0.6)) + 7 = 43.45 s",
        "verified": true
       },
       {
@@ -1536,8 +1542,8 @@
         {
          "sym": "t_c",
          "name": "Cycle time",
-         "value": 43.2131924990433,
-         "display": "43.21",
+         "value": 43.4541797312745,
+         "display": "43.45",
          "unit": "s",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1549,8 +1555,8 @@
        "result": {
         "sym": "Q_h",
         "name": "Hourly output",
-        "value": 747.7342023884578,
-        "display": "747.7",
+        "value": 743.587434528782,
+        "display": "743.6",
         "unit": "m³/h",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1558,7 +1564,7 @@
          "cell": "M10"
         }
        },
-       "steps": "3600 × 22 × 0.9 × 0.834 × 0.945 × 0.834 / (1.45 × 43.21) = 747.7 m³/h",
+       "steps": "3600 × 22 × 0.9 × 0.834 × 0.945 × 0.834 / (1.45 × 43.45) = 743.6 m³/h",
        "verified": true
       },
       {
@@ -1568,8 +1574,8 @@
         {
          "sym": "t_c",
          "name": "Cycle time",
-         "value": 43.2131924990433,
-         "display": "43.21",
+         "value": 43.4541797312745,
+         "display": "43.45",
          "unit": "s",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1593,8 +1599,8 @@
        "result": {
         "sym": "K_t",
         "name": "Truck supply factor",
-        "value": 0.852109488075682,
-        "display": "0.852",
+        "value": 0.852808934624127,
+        "display": "0.853",
         "unit": "",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1602,7 +1608,7 @@
          "cell": "M21"
         }
        },
-       "steps": "4 × 43.21 / (4 × 43.21 + 30) = 0.852",
+       "steps": "4 × 43.45 / (4 × 43.45 + 30) = 0.853",
        "explain": "Four bucket passes fill one truck; while the next truck moves in, the excavator waits.",
        "verified": true
       },
@@ -1613,8 +1619,8 @@
         {
          "sym": "Q_h",
          "name": "Hourly output",
-         "value": 747.7342023884578,
-         "display": "747.7",
+         "value": 743.587434528782,
+         "display": "743.6",
          "unit": "m³/h",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1661,8 +1667,8 @@
         {
          "sym": "K_t",
          "name": "Truck supply factor",
-         "value": 0.852109488075682,
-         "display": "0.852",
+         "value": 0.852808934624127,
+         "display": "0.853",
          "unit": "",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1674,8 +1680,8 @@
        "result": {
         "sym": "Q_sh",
         "name": "Shift output",
-        "value": 4442.219619461761,
-        "display": "4,442",
+        "value": 4421.21019066312,
+        "display": "4,421",
         "unit": "m³/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1683,7 +1689,7 @@
          "cell": "M16"
         }
        },
-       "steps": "747.7 × 12 × 0.83 × 0.7 × 0.852 = 4,442 m³/shift",
+       "steps": "743.6 × 12 × 0.83 × 0.7 × 0.853 = 4,421 m³/shift",
        "verified": true
       },
       {
@@ -1693,8 +1699,8 @@
         {
          "sym": "Q_sh",
          "name": "Shift output",
-         "value": 4442.219619461761,
-         "display": "4,442",
+         "value": 4421.21019066312,
+         "display": "4,421",
          "unit": "m³/shift",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1730,8 +1736,8 @@
        "result": {
         "sym": "Q_yr",
         "name": "Annual output",
-        "value": 2523180.7438542806,
-        "display": "2,523,181",
+        "value": 2511247.38829665,
+        "display": "2,511,247",
         "unit": "m³/yr",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1739,12 +1745,12 @@
          "cell": "M25"
         }
        },
-       "steps": "2 × 4,442 × 355 × 0.8 = 2,523,181 m³/yr",
+       "steps": "2 × 4,421 × 355 × 0.8 = 2,511,247 m³/yr",
        "verified": true
       },
       {
        "title": "Excavators needed (CAT 6040)",
-       "formula": "N = A_yr / Q_yr ,  N′ = N · k_res",
+       "formula": "N = ⌈ A_yr / Q_yr · k_res ⌉",
        "inputs": [
         {
          "sym": "A_yr",
@@ -1761,8 +1767,8 @@
         {
          "sym": "Q_yr",
          "name": "Annual output of one machine",
-         "value": 2523180.7438542806,
-         "display": "2,523,181",
+         "value": 2511247.38829665,
+         "display": "2,511,247",
          "unit": "m³/yr",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1784,10 +1790,10 @@
         }
        ],
        "result": {
-        "sym": "N′",
-        "name": "Excavators incl. reserve",
-        "value": 3.150784984137122,
-        "display": "3.15",
+        "sym": "N",
+        "name": "Excavators incl. reserve (rounded up)",
+        "value": 4,
+        "display": "4",
         "unit": "",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1795,8 +1801,8 @@
          "cell": "M33"
         }
        },
-       "steps": "7,500,000 / 2,523,181 × 1.06 = 3.15",
-       "note": "Team decision: 3 machines.",
+       "steps": "⌈ 7,500,000 / 2,511,247 × 1.06 ⌉ = 4",
+       "note": "Before rounding up: 3.17 machines.",
        "verified": true
       },
       {
@@ -1806,8 +1812,8 @@
         {
          "sym": "Q_sh",
          "name": "Shift output",
-         "value": 4442.219619461761,
-         "display": "4,442",
+         "value": 4421.21019066312,
+         "display": "4,421",
          "unit": "m³/shift",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1843,8 +1849,8 @@
        "result": {
         "sym": "L_sh",
         "name": "Advance along the face",
-        "value": 17.768878477847043,
-        "display": "17.77",
+        "value": 17.6848407626525,
+        "display": "17.68",
         "unit": "m/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1852,7 +1858,7 @@
          "cell": "M35"
         }
        },
-       "steps": "4,442 / (25 × 10) = 17.77 m/shift",
+       "steps": "4,421 / (25 × 10) = 17.68 m/shift",
        "verified": true
       },
       {
@@ -1874,8 +1880,8 @@
         {
          "sym": "L_sh",
          "name": "Advance per shift",
-         "value": 17.768878477847043,
-         "display": "17.77",
+         "value": 17.6848407626525,
+         "display": "17.68",
          "unit": "m/shift",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1887,8 +1893,8 @@
        "result": {
         "sym": "t_cut",
         "name": "Days per cut",
-        "value": 70.34771505463387,
-        "display": "70.35",
+        "value": 70.6820048184883,
+        "display": "70.68",
         "unit": "days",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -1896,7 +1902,7 @@
          "cell": "M36"
         }
        },
-       "steps": "2,500 / (2 × 17.77) = 70.35 days",
+       "steps": "2,500 / (2 × 17.68) = 70.68 days",
        "verified": true
       }
      ]
@@ -2084,7 +2090,7 @@
         {
          "sym": "K_u",
          "name": "Time use factor",
-         "value": 0.8333333333333334,
+         "value": 0.833333333333333,
          "display": "0.833",
          "unit": "",
          "ref": {
@@ -2191,13 +2197,13 @@
       },
       {
        "title": "Excavators needed (CAT 6030)",
-       "formula": "N = A_yr / Q_yr ,  N′ = N · k_res",
+       "formula": "N = ⌈ A_yr / Q_yr · k_res ⌉",
        "inputs": [
         {
          "sym": "A_yr",
          "name": "Volume to dig per year",
-         "value": 7500000,
-         "display": "7,500,000",
+         "value": 6250000,
+         "display": "6,250,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2231,10 +2237,10 @@
         }
        ],
        "result": {
-        "sym": "N′",
-        "name": "Excavators incl. reserve",
-        "value": 3.380285586872237,
-        "display": "3.38",
+        "sym": "N",
+        "name": "Excavators incl. reserve (rounded up)",
+        "value": 3,
+        "display": "3",
         "unit": "",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2242,8 +2248,8 @@
          "cell": "E33"
         }
        },
-       "steps": "7,500,000 / 2,440,622 × 1.1 = 3.38",
-       "note": "Team decision: 3 machines.",
+       "steps": "⌈ 6,250,000 / 2,440,622 × 1.1 ⌉ = 3",
+       "note": "Before rounding up: 2.82 machines.",
        "verified": true
       },
       {
@@ -2352,14 +2358,14 @@
      "group": "Cost",
      "items": [
       {
-       "title": "Cost per shift (CAT 6040, 3 machines)",
+       "title": "Cost per shift (CAT 6040, 4 machines)",
        "formula": "Z = Z_wage + Z_si + Z_dep + Z_el + Z_lub + Z_rep + Z_oth",
        "inputs": [
         {
          "sym": "Z_wage",
-         "name": "Operators' wages (3 × monthly wage / 15 shifts)",
-         "value": 1300000,
-         "display": "1,300,000",
+         "name": "Operators' wages (4 × monthly wage / 15 shifts)",
+         "value": 1733333.33333333,
+         "display": "1,733,333",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2370,8 +2376,8 @@
         {
          "sym": "Z_si",
          "name": "Employer social insurance",
-         "value": 175500,
-         "display": "175,500",
+         "value": 234000,
+         "display": "234,000",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2381,9 +2387,9 @@
         },
         {
          "sym": "Z_dep",
-         "name": "Depreciation (3 machines, 10 years, 710 shifts/yr)",
-         "value": 7478873.23943662,
-         "display": "7,478,873",
+         "name": "Depreciation (4 machines, 10 years, 710 shifts/yr)",
+         "value": 9971830.98591549,
+         "display": "9,971,831",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2394,8 +2400,8 @@
         {
          "sym": "Z_el",
          "name": "Electricity",
-         "value": 4903920,
-         "display": "4,903,920",
+         "value": 19615680,
+         "display": "19,615,680",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2406,8 +2412,8 @@
         {
          "sym": "Z_lub",
          "name": "Oil and lubricants (15 % of electricity)",
-         "value": 735588,
-         "display": "735,588",
+         "value": 2942352,
+         "display": "2,942,352",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2418,8 +2424,8 @@
         {
          "sym": "Z_rep",
          "name": "Maintenance and spare parts",
-         "value": 2922836.4000000004,
-         "display": "2,922,836",
+         "value": 3897115.2,
+         "display": "3,897,115",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2430,8 +2436,8 @@
         {
          "sym": "Z_oth",
          "name": "Other (1 %)",
-         "value": 175167.17639436616,
-         "display": "175,167",
+         "value": 383943.115192488,
+         "display": "383,943",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2443,8 +2449,8 @@
        "result": {
         "sym": "Z",
         "name": "Cost per shift",
-        "value": 17691884.815830983,
-        "display": "17,691,885",
+        "value": 38778254.6344413,
+        "display": "38,778,255",
         "unit": "₮/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2452,13 +2458,25 @@
          "cell": "M45"
         }
        },
-       "steps": "1,300,000 + 175,500 + 7,478,873 + 4,903,920 + 735,588 + 2,922,836 + 175,167 = 17,691,885 ₮/shift",
+       "steps": "1,733,333 + 234,000 + 9,971,831 + 19,615,680 + 2,942,352 + 3,897,115 + 383,943 = 38,778,255 ₮/shift",
        "verified": true
       },
       {
        "title": "Electricity per shift (CAT 6040)",
-       "formula": "Z_el = c_kWh · P · K_u · T_s",
+       "formula": "Z_el = N · c_kWh · P · K_u · T_s",
        "inputs": [
+        {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 4,
+         "display": "4",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "M33"
+         }
+        },
         {
          "sym": "c_kWh",
          "name": "Price of electricity",
@@ -2473,7 +2491,7 @@
         },
         {
          "sym": "P",
-         "name": "Consumption",
+         "name": "Consumption of one machine",
          "value": 980,
          "display": "980",
          "unit": "kWh per hour",
@@ -2511,8 +2529,8 @@
        "result": {
         "sym": "Z_el",
         "name": "Electricity",
-        "value": 4903920,
-        "display": "4,903,920",
+        "value": 19615680,
+        "display": "19,615,680",
         "unit": "₮/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2520,13 +2538,25 @@
          "cell": "M56"
         }
        },
-       "steps": "500 × 980 × 0.834 × 12 = 4,903,920 ₮/shift",
+       "steps": "4 × 500 × 980 × 0.834 × 12 = 19,615,680 ₮/shift",
        "verified": true
       },
       {
        "title": "Depreciation per shift (CAT 6040)",
-       "formula": "Z_dep = 3 · price / (n_sh · t_dep)",
+       "formula": "Z_dep = N · price / (n_sh · t_dep)",
        "inputs": [
+        {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 4,
+         "display": "4",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "M33"
+         }
+        },
         {
          "sym": "price",
          "name": "Price of one machine (US$ × 3,540 ₮/$)",
@@ -2567,8 +2597,8 @@
        "result": {
         "sym": "Z_dep",
         "name": "Depreciation",
-        "value": 7478873.23943662,
-        "display": "7,478,873",
+        "value": 9971830.98591549,
+        "display": "9,971,831",
         "unit": "₮/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2576,18 +2606,18 @@
          "cell": "M52"
         }
        },
-       "steps": "3 × 17.7 bn / (710 × 10) = 7,478,873 ₮/shift",
+       "steps": "4 × 17.7 bn / (710 × 10) = 9,971,831 ₮/shift",
        "verified": true
       },
       {
        "title": "Unit cost of digging and loading (CAT 6040)",
-       "formula": "c = Z / (3 · Q_sh)",
+       "formula": "c = Z / (N · Q_sh)",
        "inputs": [
         {
          "sym": "Z",
-         "name": "Cost per shift (3 machines)",
-         "value": 17691884.815830983,
-         "display": "17,691,885",
+         "name": "Cost per shift (4 machines)",
+         "value": 38778254.6344413,
+         "display": "38,778,255",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2596,10 +2626,22 @@
          }
         },
         {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 4,
+         "display": "4",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "M33"
+         }
+        },
+        {
          "sym": "Q_sh",
          "name": "Shift output of one machine",
-         "value": 4442.219619461761,
-         "display": "4,442",
+         "value": 4421.21019066312,
+         "display": "4,421",
          "unit": "m³",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2611,8 +2653,8 @@
        "result": {
         "sym": "c",
         "name": "Cost per m³",
-        "value": 1327.55591659038,
-        "display": "1,327.6",
+        "value": 2192.73982473932,
+        "display": "2,192.7",
         "unit": "₮/m³",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2620,7 +2662,7 @@
          "cell": "M44"
         }
        },
-       "steps": "17,691,885 / (3 × 4,442) = 1,327.6 ₮/m³",
+       "steps": "38,778,255 / (4 × 4,421) = 2,192.7 ₮/m³",
        "verified": true
       },
       {
@@ -2666,8 +2708,8 @@
         {
          "sym": "Z_el",
          "name": "Electricity",
-         "value": 4903920,
-         "display": "4,903,920",
+         "value": 14711760,
+         "display": "14,711,760",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2678,8 +2720,8 @@
         {
          "sym": "Z_lub",
          "name": "Oil and lubricants (15 % of electricity)",
-         "value": 735588,
-         "display": "735,588",
+         "value": 2206764,
+         "display": "2,206,764",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2702,8 +2744,8 @@
         {
          "sym": "Z_oth",
          "name": "Other (1 %)",
-         "value": 143962.04747605632,
-         "display": "143,962",
+         "value": 256752.207476056,
+         "display": "256,752",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2715,8 +2757,8 @@
        "result": {
         "sym": "Z",
         "name": "Cost per shift",
-        "value": 14540166.79508169,
-        "display": "14,540,167",
+        "value": 25931972.9550817,
+        "display": "25,931,973",
         "unit": "₮/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2724,13 +2766,25 @@
          "cell": "E45"
         }
        },
-       "steps": "1,300,000 + 175,500 + 5,235,211 + 4,903,920 + 735,588 + 2,045,985 + 143,962 = 14,540,167 ₮/shift",
+       "steps": "1,300,000 + 175,500 + 5,235,211 + 14,711,760 + 2,206,764 + 2,045,985 + 256,752 = 25,931,973 ₮/shift",
        "verified": true
       },
       {
        "title": "Electricity per shift (CAT 6030)",
-       "formula": "Z_el = c_kWh · P · K_u · T_s",
+       "formula": "Z_el = N · c_kWh · P · K_u · T_s",
        "inputs": [
+        {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 3,
+         "display": "3",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "E33"
+         }
+        },
         {
          "sym": "c_kWh",
          "name": "Price of electricity",
@@ -2745,7 +2799,7 @@
         },
         {
          "sym": "P",
-         "name": "Consumption",
+         "name": "Consumption of one machine",
          "value": 980,
          "display": "980",
          "unit": "kWh per hour",
@@ -2783,8 +2837,8 @@
        "result": {
         "sym": "Z_el",
         "name": "Electricity",
-        "value": 4903920,
-        "display": "4,903,920",
+        "value": 14711760,
+        "display": "14,711,760",
         "unit": "₮/shift",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2792,13 +2846,25 @@
          "cell": "E56"
         }
        },
-       "steps": "500 × 980 × 0.834 × 12 = 4,903,920 ₮/shift",
+       "steps": "3 × 500 × 980 × 0.834 × 12 = 14,711,760 ₮/shift",
        "verified": true
       },
       {
        "title": "Depreciation per shift (CAT 6030)",
-       "formula": "Z_dep = 3 · price / (n_sh · t_dep)",
+       "formula": "Z_dep = N · price / (n_sh · t_dep)",
        "inputs": [
+        {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 3,
+         "display": "3",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "E33"
+         }
+        },
         {
          "sym": "price",
          "name": "Price of one machine (US$ × 3,540 ₮/$)",
@@ -2853,18 +2919,30 @@
       },
       {
        "title": "Unit cost of digging and loading (CAT 6030)",
-       "formula": "c = Z / (3 · Q_sh)",
+       "formula": "c = Z / (N · Q_sh)",
        "inputs": [
         {
          "sym": "Z",
          "name": "Cost per shift (3 machines)",
-         "value": 14540166.79508169,
-         "display": "14,540,167",
+         "value": 25931972.9550817,
+         "display": "25,931,973",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
           "sheetEn": "Excavator digging and loading",
           "cell": "E45"
+         }
+        },
+        {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 3,
+         "display": "3",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "E33"
          }
         },
         {
@@ -2883,8 +2961,8 @@
        "result": {
         "sym": "c",
         "name": "Cost per m³",
-        "value": 1127.9657547046263,
-        "display": "1,128.0",
+        "value": 2011.69476646945,
+        "display": "2,011.7",
         "unit": "₮/m³",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -2892,7 +2970,7 @@
          "cell": "E44"
         }
        },
-       "steps": "14,540,167 / (3 × 4,297) = 1,128.0 ₮/m³",
+       "steps": "25,931,973 / (3 × 4,297) = 2,011.7 ₮/m³",
        "verified": true
       }
      ]
@@ -3086,28 +3164,6 @@
    ],
    "sources": [
     "Workbook sheets 'Экска сонголт' (excavator selection) and 'экскаватораар ухаж ачих тооцоо' (digging and loading)"
-   ],
-   "review": [
-    {
-     "level": "fix",
-     "text": "Electricity (and the 15 % oil that follows it) is counted for one excavator, while wages, depreciation and repairs are for three. For three machines: ≈ ₮2,182/m³ (CAT 6040) and ≈ ₮2,012/m³ (CAT 6030) instead of ₮1,328 and ₮1,128."
-    },
-    {
-     "level": "fix",
-     "text": "With the reserve factor the sheet needs 3.38 coal and 3.15 waste excavators, which round up to 4 each. Even without reserve, 3 CAT 6030 dig 7.32 Mm³ a year, 97.6 % of the 7.5 Mm³ plan."
-    },
-    {
-     "level": "check",
-     "text": "Bench height (cells E5, M5) comes from another file ([1]ugugdul!E4 = 10). In this workbook ugugdul!E4 is the waste strength, 50 MPa; the bench height is ugugdul!E15."
-    },
-    {
-     "level": "minor",
-     "text": "The CAT 6040 cycle reuses the 15 m³ fill time (9.81 s); for 22 m³ the same formula gives 10.05 s (cycle 43.45 s)."
-    },
-    {
-     "level": "minor",
-     "text": "Annual output by machine hours applies the 0.8 readiness factor twice (it is already inside the 5,657 h)."
-    }
    ]
   },
   {
@@ -3189,7 +3245,7 @@
     },
     {
      "label": "Unit cost",
-     "value": "₮3,718/m³"
+     "value": "₮3,307/m³"
     }
    ],
    "figures": [
@@ -3267,8 +3323,8 @@
         {
          "sym": "K_s",
          "name": "Swell factor",
-         "value": 1.6,
-         "display": "1.6",
+         "value": 1.35,
+         "display": "1.35",
          "unit": "",
          "ref": {
           "sheet": "DRAGLINE",
@@ -3280,8 +3336,8 @@
        "result": {
         "sym": "H_o",
         "name": "Height of the spoil pile",
-        "value": 90.5,
-        "display": "90.5",
+        "value": 78,
+        "display": "78",
         "unit": "m",
         "ref": {
          "sheet": "DRAGLINE",
@@ -3289,7 +3345,7 @@
          "cell": "E16"
         }
        },
-       "steps": "10 + 50 × 1.6 + 0.5 = 90.5 m",
+       "steps": "10 + 50 × 1.35 + 0.5 = 78 m",
        "verified": true
       },
       {
@@ -3323,8 +3379,8 @@
         {
          "sym": "K_s",
          "name": "Swell factor",
-         "value": 1.6,
-         "display": "1.6",
+         "value": 1.35,
+         "display": "1.35",
          "unit": "",
          "ref": {
           "sheet": "DRAGLINE",
@@ -3335,8 +3391,8 @@
         {
          "sym": "H_o",
          "name": "Spoil pile height",
-         "value": 90.5,
-         "display": "90.5",
+         "value": 78,
+         "display": "78",
          "unit": "m",
          "ref": {
           "sheet": "DRAGLINE",
@@ -3360,8 +3416,8 @@
        "result": {
         "sym": "S_free",
         "name": "Room in the spoil section (m² per metre of strip)",
-        "value": 4361.019283656909,
-        "display": "4,361",
+        "value": 3685.37222175957,
+        "display": "3,685",
         "unit": "m²",
         "ref": {
          "sheet": "DRAGLINE",
@@ -3369,8 +3425,8 @@
          "cell": "E12"
         }
        },
-       "steps": "54.05 × 90.5 − 0.25 × 54.05² × tan 36° = 4,361 m²",
-       "note": "Loose rock to place: H · A · K_s = 4,324.1 m². The sheet's check 'needed > room' is FALSE, so the spoil fits.",
+       "steps": "54.05 × 78 − 0.25 × 54.05² × tan 36° = 3,685 m²",
+       "note": "Loose rock to place: H · A · K_s = 3,648.5 m². The sheet's check 'needed > room' is FALSE, so the spoil fits.",
        "verified": true
       },
       {
@@ -3392,8 +3448,8 @@
         {
          "sym": "K_s",
          "name": "Swell factor",
-         "value": 1.6,
-         "display": "1.6",
+         "value": 1.35,
+         "display": "1.35",
          "unit": "",
          "ref": {
           "sheet": "DRAGLINE",
@@ -3429,8 +3485,8 @@
        "result": {
         "sym": "H_l",
         "name": "Limiting height",
-        "value": 70.1822735121943,
-        "display": "70.18",
+        "value": 57.6822735121943,
+        "display": "57.68",
         "unit": "m",
         "ref": {
          "sheet": "DRAGLINE",
@@ -3438,8 +3494,8 @@
          "cell": "E13"
         }
        },
-       "steps": "50 × 1.6 − 0.25 × 54.05 × tan 36° = 70.18 m",
-       "note": "Sheet checks: dumping height 72 m > 50 m → TRUE; 70.2 m < spoil height 90.5 m → TRUE.",
+       "steps": "50 × 1.35 − 0.25 × 54.05 × tan 36° = 57.68 m",
+       "note": "Sheet checks: dumping height 72 m > 50 m → TRUE; 57.7 m < spoil height 78.0 m → TRUE.",
        "verified": true
       },
       {
@@ -3545,8 +3601,8 @@
         {
          "sym": "H_l",
          "name": "Limiting height",
-         "value": 70.1822735121943,
-         "display": "70.18",
+         "value": 57.6822735121943,
+         "display": "57.68",
          "unit": "m",
          "ref": {
           "sheet": "DRAGLINE",
@@ -3570,8 +3626,8 @@
        "result": {
         "sym": "R_req",
         "name": "Dumping radius needed",
-        "value": 117.87702565310059,
-        "display": "117.9",
+        "value": 100.672251647211,
+        "display": "100.7",
         "unit": "m",
         "ref": {
          "sheet": "DRAGLINE",
@@ -3579,8 +3635,8 @@
          "cell": "E18"
         }
        },
-       "steps": "0.5 × 9 + 50 × (cot 54° − cot 66°) + 50 × cot 66° + 2 + 10 × cot 66° + 4 + 70.18 × cot 36° − 30 = 117.9 m",
-       "note": "Selected dragline dumping radius: 102 m. The sheet's check 'selected > needed' is FALSE.",
+       "steps": "0.5 × 9 + 50 × (cot 54° − cot 66°) + 50 × cot 66° + 2 + 10 × cot 66° + 4 + 57.68 × cot 36° − 30 = 100.7 m",
+       "note": "Selected dragline dumping radius: 102 m. The sheet's check 'selected > needed' is TRUE.",
        "verified": true
       }
      ],
@@ -3993,7 +4049,7 @@
       },
       {
        "title": "Shift output",
-       "formula": "Q_sh = Q_h · K_u · T_s · T_b · K_mv",
+       "formula": "Q_sh = Q_h · K_u · (T_s − T_b) · K_mv",
        "inputs": [
         {
          "sym": "Q_h",
@@ -4059,8 +4115,8 @@
        "result": {
         "sym": "Q_sh",
         "name": "Shift output",
-        "value": 37161.137712309544,
-        "display": "37,161",
+        "value": 15483.807380129,
+        "display": "15,484",
         "unit": "m³/shift",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4068,18 +4124,18 @@
          "cell": "E43"
         }
        },
-       "steps": "2,006 × 0.83 × 12 × 2 × 0.93 = 37,161 m³/shift",
+       "steps": "2,006 × 0.83 × (12 − 2) × 0.93 = 15,484 m³/shift",
        "verified": true
       },
       {
        "title": "Daily output",
-       "formula": "Q_day = Q_sh · n_s · 0.83",
+       "formula": "Q_day = Q_sh · n_s",
        "inputs": [
         {
          "sym": "Q_sh",
          "name": "Shift output",
-         "value": 37161.137712309544,
-         "display": "37,161",
+         "value": 15483.807380129,
+         "display": "15,484",
          "unit": "m³/shift",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4103,8 +4159,8 @@
        "result": {
         "sym": "Q_day",
         "name": "Daily output",
-        "value": 61687.48860243384,
-        "display": "61,687",
+        "value": 30967.614760258,
+        "display": "30,968",
         "unit": "m³/day",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4112,18 +4168,18 @@
          "cell": "E48"
         }
        },
-       "steps": "37,161 × 2 × 0.83 = 61,687 m³/day",
+       "steps": "15,484 × 2 = 30,968 m³/day",
        "verified": true
       },
       {
        "title": "Annual output (by working days)",
-       "formula": "Q_yr = Q_day · N_d · K_r · 0.83",
+       "formula": "Q_yr = Q_day · N_d · K_r",
        "inputs": [
         {
          "sym": "Q_day",
          "name": "Daily output",
-         "value": 61687.48860243384,
-         "display": "61,687",
+         "value": 30967.614760258,
+         "display": "30,968",
          "unit": "m³/day",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4159,8 +4215,8 @@
        "result": {
         "sym": "Q_yr",
         "name": "Annual output",
-        "value": 14540974.813365703,
-        "display": "14,540,975",
+        "value": 8794802.59191326,
+        "display": "8,794,803",
         "unit": "m³/yr",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4168,7 +4224,7 @@
          "cell": "E50"
         }
        },
-       "steps": "61,687 × 355 × 0.8 × 0.83 = 14,540,975 m³/yr",
+       "steps": "30,968 × 355 × 0.8 = 8,794,803 m³/yr",
        "note": "Waste the dragline must strip per year: 6,250,000 m³ (input data), so one dragline is enough.",
        "verified": true
       },
@@ -4223,8 +4279,8 @@
         {
          "sym": "Q_sh",
          "name": "Shift output",
-         "value": 37161.137712309544,
-         "display": "37,161",
+         "value": 15483.807380129,
+         "display": "15,484",
          "unit": "m³/shift",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4260,8 +4316,8 @@
        "result": {
         "sym": "L_sh",
         "name": "Advance",
-        "value": 13.750203252551158,
-        "display": "13.75",
+        "value": 5.72925135522965,
+        "display": "5.729",
         "unit": "m/shift",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4269,7 +4325,7 @@
          "cell": "E55"
         }
        },
-       "steps": "37,161 / (50 × 54.05) = 13.75 m/shift",
+       "steps": "15,484 / (50 × 54.05) = 5.729 m/shift",
        "verified": true
       },
       {
@@ -4315,8 +4371,8 @@
         {
          "sym": "Q_day",
          "name": "Daily output",
-         "value": 61687.48860243384,
-         "display": "61,687",
+         "value": 30967.614760258,
+         "display": "30,968",
          "unit": "m³/day",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4328,8 +4384,8 @@
        "result": {
         "sym": "t_strip",
         "name": "Days per strip",
-        "value": 46.0015105860032,
-        "display": "46",
+        "value": 91.6350090873184,
+        "display": "91.64",
         "unit": "days",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4337,7 +4393,7 @@
          "cell": "E58"
         }
        },
-       "steps": "54.05 × 1,050 × 50 / 61,687 = 46 days",
+       "steps": "54.05 × 1,050 × 50 / 30,968 = 91.64 days",
        "verified": true
       }
      ]
@@ -4412,8 +4468,8 @@
         {
          "sym": "Z_rep",
          "name": "Maintenance and spare parts",
-         "value": 95656464,
-         "display": "95,656,464",
+         "value": 9565646.4,
+         "display": "9,565,646",
          "unit": "₮",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4424,8 +4480,8 @@
         {
          "sym": "Z_oth",
          "name": "Other (1 %)",
-         "value": 1367940.921314554,
-         "display": "1,367,941",
+         "value": 507032.745314554,
+         "display": "507,033",
          "unit": "₮",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4437,8 +4493,8 @@
        "result": {
         "sym": "Z",
         "name": "Cost per shift",
-        "value": 138162033.05276996,
-        "display": "138,162,033",
+        "value": 51210307.27677,
+        "display": "51,210,307",
         "unit": "₮/shift",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4446,7 +4502,7 @@
          "cell": "E65"
         }
        },
-       "steps": "633,333 + 82,333 + 24,929,577 + 12,910,320 + 2,582,064 + 95,656,464 + 1,367,941 = 138,162,033 ₮/shift",
+       "steps": "633,333 + 82,333 + 24,929,577 + 12,910,320 + 2,582,064 + 9,565,646 + 507,033 = 51,210,307 ₮/shift",
        "verified": true
       },
       {
@@ -4536,8 +4592,8 @@
         {
          "sym": "f",
          "name": "Maintenance factor",
-         "value": 5.4000000000000005e-05,
-         "display": "5.40×10⁻⁵",
+         "value": 5.4e-06,
+         "display": "5.40×10⁻⁶",
          "unit": "per hour",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4585,8 +4641,8 @@
        "result": {
         "sym": "Z_rep",
         "name": "Maintenance",
-        "value": 95656464,
-        "display": "95,656,464",
+        "value": 9565646.4,
+        "display": "9,565,646",
         "unit": "₮/shift",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4594,7 +4650,7 @@
          "cell": "E84"
         }
        },
-       "steps": "5.40×10⁻⁵ × 12 × 0.834 × 177 bn = 95,656,464 ₮/shift",
+       "steps": "5.40×10⁻⁶ × 12 × 0.834 × 177 bn = 9,565,646 ₮/shift",
        "verified": true
       },
       {
@@ -4604,8 +4660,8 @@
         {
          "sym": "Z",
          "name": "Cost per shift",
-         "value": 138162033.05276996,
-         "display": "138,162,033",
+         "value": 51210307.27677,
+         "display": "51,210,307",
          "unit": "₮",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4616,8 +4672,8 @@
         {
          "sym": "Q_sh",
          "name": "Shift output",
-         "value": 37161.137712309544,
-         "display": "37,161",
+         "value": 15483.807380129,
+         "display": "15,484",
          "unit": "m³",
          "ref": {
           "sheet": "DRAGLINE",
@@ -4629,8 +4685,8 @@
        "result": {
         "sym": "c",
         "name": "Cost per m³",
-        "value": 3717.9171994781013,
-        "display": "3,717.9",
+        "value": 3307.34592723559,
+        "display": "3,307.3",
         "unit": "₮/m³",
         "ref": {
          "sheet": "DRAGLINE",
@@ -4638,7 +4694,7 @@
          "cell": "E64"
         }
        },
-       "steps": "138,162,033 / 37,161 = 3,717.9 ₮/m³",
+       "steps": "51,210,307 / 15,484 = 3,307.3 ₮/m³",
        "verified": true
       }
      ]
@@ -4650,14 +4706,6 @@
    ],
    "review": [
     {
-     "level": "fix",
-     "text": "Shift output multiplies by the 2 h break time (E46) as if it were a factor. With a 10 h working shift it is ≈ 15,484 m³/shift, not 37,161. As written, one day's output equals 30.8 hours of full-rate digging; the day and year formulas also apply 0.83 again."
-    },
-    {
-     "level": "fix",
-     "text": "The selected dumping radius, 102 m, is below the 117.9 m the sheet requires (its own check F19 is FALSE). The formula also subtracts a constant 30 m; without it the requirement is 147.9 m."
-    },
-    {
      "level": "check",
      "text": "Hourly output multiplies by the swell factor 1.35 and by the rehandling coefficient 0.40. The usual form divides by the swell factor, which gives ≈ 2,754 m³/h before any rehandling allowance."
     },
@@ -4667,11 +4715,11 @@
     },
     {
      "level": "check",
-     "text": "Repair factor 5.4×10⁻⁵ is 10 times the excavators' 5.5×10⁻⁶ and makes repairs 69 % of the shift cost. With 5.4×10⁻⁶ the unit cost is ≈ ₮1,378/m³."
+     "text": "The required dumping radius subtracts a constant 30 m. Without it the requirement is ≈ 130.7 m, more than the selected 102 m."
     },
     {
      "level": "check",
-     "text": "The swell factor in the geometry (E9 = 1.6) is linked to the coal density cell ugugdul!E6; the output uses 1.35. The block length is 1,050 m here and 2,500 m in the input data (a strip would take ≈ 110 days, not 46)."
+     "text": "The block length is 1,050 m here and 2,500 m in the input data (a strip would take ≈ 218 days, not 92)."
     }
    ]
   },
@@ -4723,7 +4771,7 @@
    },
    "summary": "Dump trucks carry the rock dug by the excavators from the benches to the internal dump. The team compared nine truck models and chose the CAT 785C: four passes of the 22 m³ bucket fill its body 99 %, at the lowest cost per cubic metre.",
    "howItWorks": [
-    "The truck backs up to the excavator and is loaded in 4 passes (about 2.4 minutes).",
+    "The truck backs up to the excavator and is loaded in 4 passes (about 2.9 minutes).",
     "It drives 3.8 km loaded: face road, connector, an 8 % ramp, the surface road and the dump road (10.1 minutes).",
     "It tips its load at the dump edge (48 s); a bulldozer pushes the rock over.",
     "It drives back empty (8.2 minutes) and spots at the excavator again (90 s)."
@@ -4741,20 +4789,20 @@
    "keyFigures": [
     {
      "label": "Fleet",
-     "value": "21 trucks",
-     "sub": "7 per excavator"
+     "value": "18 trucks",
+     "sub": "6 per excavator"
     },
     {
      "label": "Round trip",
-     "value": "22.9 min"
+     "value": "23.4 min"
     },
     {
      "label": "Fleet output",
-     "value": "3,616 m³/h"
+     "value": "3,029 m³/h"
     },
     {
      "label": "Haulage cost",
-     "value": "₮8,616/m³",
+     "value": "₮5,294/m³",
      "sub": "used in the total"
     }
    ],
@@ -4925,9 +4973,9 @@
        "inputs": [
         {
          "sym": "t_load",
-         "name": "Loading (4 passes × 35.39 s)",
-         "value": 141.56388110728435,
-         "display": "141.6",
+         "name": "Loading (4 passes × 43.45 s)",
+         "value": 173.816718925098,
+         "display": "173.8",
          "unit": "s",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -4987,8 +5035,8 @@
        "result": {
         "sym": "T",
         "name": "Trip time",
-        "value": 1374.1903073534172,
-        "display": "1,374",
+        "value": 1406.44314517123,
+        "display": "1,406",
         "unit": "s",
         "ref": {
          "sheet": "DUMP SONGOLT",
@@ -4996,8 +5044,8 @@
          "cell": "L59"
         }
        },
-       "steps": "141.6 + 90 + 48 + 605.1 + 489.5 = 1,374 s",
-       "note": "= 22.9 minutes per round trip.",
+       "steps": "173.8 + 90 + 48 + 605.1 + 489.5 = 1,406 s",
+       "note": "= 23.4 minutes per round trip.",
        "verified": true
       },
       {
@@ -5007,8 +5055,8 @@
         {
          "sym": "T",
          "name": "Trip time",
-         "value": 1374.1903073534172,
-         "display": "1,374",
+         "value": 1406.44314517123,
+         "display": "1,406",
          "unit": "s",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5019,8 +5067,8 @@
         {
          "sym": "t_load",
          "name": "Loading",
-         "value": 141.56388110728435,
-         "display": "141.6",
+         "value": 173.816718925098,
+         "display": "173.8",
          "unit": "s",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5056,8 +5104,8 @@
        "result": {
         "sym": "N_e",
         "name": "Trucks per excavator",
-        "value": 7,
-        "display": "7",
+        "value": 6,
+        "display": "6",
         "unit": "",
         "ref": {
          "sheet": "DUMP SONGOLT",
@@ -5065,7 +5113,7 @@
          "cell": "L60"
         }
        },
-       "steps": "round(1,374 / (141.6 + 90) × 1.1) = 7",
+       "steps": "round(1,406 / (173.8 + 90) × 1.1) = 6",
        "verified": true
       },
       {
@@ -5075,8 +5123,8 @@
         {
          "sym": "N_e",
          "name": "Trucks per excavator",
-         "value": 7,
-         "display": "7",
+         "value": 6,
+         "display": "6",
          "unit": "",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5100,8 +5148,8 @@
        "result": {
         "sym": "N",
         "name": "Trucks in the fleet",
-        "value": 21,
-        "display": "21",
+        "value": 18,
+        "display": "18",
         "unit": "",
         "ref": {
          "sheet": "DUMP SONGOLT",
@@ -5109,7 +5157,7 @@
          "cell": "L61"
         }
        },
-       "steps": "7 × 3 = 21",
+       "steps": "6 × 3 = 18",
        "verified": true
       },
       {
@@ -5119,8 +5167,8 @@
         {
          "sym": "N",
          "name": "Trucks",
-         "value": 21,
-         "display": "21",
+         "value": 18,
+         "display": "18",
          "unit": "",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5155,8 +5203,8 @@
         {
          "sym": "T",
          "name": "Trip time",
-         "value": 1374.1903073534172,
-         "display": "1,374",
+         "value": 1406.44314517123,
+         "display": "1,406",
          "unit": "s",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5180,8 +5228,8 @@
        "result": {
         "sym": "Q",
         "name": "Fleet output",
-        "value": 3616.414388463516,
-        "display": "3,616",
+        "value": 3028.69889524144,
+        "display": "3,029",
         "unit": "m³/h",
         "ref": {
          "sheet": "DUMP SONGOLT",
@@ -5189,7 +5237,7 @@
          "cell": "L63"
         }
        },
-       "steps": "21 × 3600 × 4 × 19.8 / 1,374 × 0.83 = 3,616 m³/h",
+       "steps": "18 × 3600 × 4 × 19.8 / 1,406 × 0.83 = 3,029 m³/h",
        "verified": true
       },
       {
@@ -5211,8 +5259,8 @@
         {
          "sym": "N",
          "name": "Trucks",
-         "value": 21,
-         "display": "21",
+         "value": 18,
+         "display": "18",
          "unit": "",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5234,9 +5282,9 @@
         },
         {
          "sym": "I_f",
-         "name": "Fleet investment (21 × ₮5.3 bn)",
-         "value": 111300000000,
-         "display": "111.3 bn",
+         "name": "Fleet investment (18 × ₮5.3 bn)",
+         "value": 95400000000,
+         "display": "95.4 bn",
          "unit": "₮",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5260,8 +5308,8 @@
        "result": {
         "sym": "Z_h",
         "name": "Fleet cost per hour",
-        "value": 8075810.44520548,
-        "display": "8,075,810",
+        "value": 6922123.23874755,
+        "display": "6,922,123",
         "unit": "₮/h",
         "ref": {
          "sheet": "DUMP SONGOLT",
@@ -5269,7 +5317,7 @@
          "cell": "L64"
         }
        },
-       "steps": "65 × 21 × 3,800 × 1.1 + 111.3 bn / 60,000 × 0.1 + 111.3 bn / 87,600 + 43,527 × 21 = 8,075,810 ₮/h",
+       "steps": "65 × 18 × 3,800 × 1.1 + 95.4 bn / 60,000 × 0.1 + 95.4 bn / 87,600 + 43,527 × 18 = 6,922,123 ₮/h",
        "explain": "Fuel plus 10 % for oil, spare parts (10 % of the investment over 60,000 h), depreciation over 10 years, and drivers' wages.",
        "verified": true
       },
@@ -5280,8 +5328,8 @@
         {
          "sym": "Z_h",
          "name": "Fleet cost per hour",
-         "value": 8075810.44520548,
-         "display": "8,075,810",
+         "value": 6922123.23874755,
+         "display": "6,922,123",
          "unit": "₮/h",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5292,8 +5340,8 @@
         {
          "sym": "Q",
          "name": "Fleet output",
-         "value": 3616.414388463516,
-         "display": "3,616",
+         "value": 3028.69889524144,
+         "display": "3,029",
          "unit": "m³/h",
          "ref": {
           "sheet": "DUMP SONGOLT",
@@ -5305,8 +5353,8 @@
        "result": {
         "sym": "c",
         "name": "Cost per m³",
-        "value": 2233.0987485747173,
-        "display": "2,233.1",
+        "value": 2285.51053709013,
+        "display": "2,285.5",
         "unit": "₮/m³",
         "ref": {
          "sheet": "DUMP SONGOLT",
@@ -5314,7 +5362,7 @@
          "cell": "L65"
         }
        },
-       "steps": "8,075,810 / 3,616 = 2,233.1 ₮/m³",
+       "steps": "6,922,123 / 3,029 = 2,285.5 ₮/m³",
        "verified": true
       },
       {
@@ -5340,9 +5388,9 @@
          "1",
          "0.56",
          "no",
-         "12",
-         "36",
-         "5,688",
+         "11",
+         "33",
+         "5,724",
          "-"
         ],
         [
@@ -5352,9 +5400,9 @@
          "3",
          "0.99",
          "yes",
-         "8",
-         "24",
-         "2,252",
+         "7",
+         "21",
+         "2,292",
          "2"
         ],
         [
@@ -5364,9 +5412,9 @@
          "4",
          "0.99",
          "yes",
-         "7",
-         "21",
-         "2,233",
+         "6",
+         "18",
+         "2,286",
          "1"
         ],
         [
@@ -5376,9 +5424,9 @@
          "1",
          "0.58",
          "no",
-         "12",
-         "36",
-         "5,763",
+         "11",
+         "33",
+         "5,800",
          "-"
         ],
         [
@@ -5388,9 +5436,9 @@
          "3",
          "0.99",
          "yes",
-         "8",
-         "24",
-         "2,536",
+         "7",
+         "21",
+         "2,582",
          "3"
         ],
         [
@@ -5400,9 +5448,9 @@
          "3",
          "0.78",
          "no",
-         "8",
-         "24",
-         "3,354",
+         "7",
+         "21",
+         "3,415",
          "-"
         ],
         [
@@ -5414,7 +5462,7 @@
          "no",
          "11",
          "33",
-         "8,433",
+         "8,487",
          "-"
         ],
         [
@@ -5424,9 +5472,9 @@
          "3",
          "0.98",
          "yes",
-         "8",
-         "24",
-         "3,372",
+         "7",
+         "21",
+         "3,432",
          "4"
         ],
         [
@@ -5436,13 +5484,13 @@
          "7",
          "0.91",
          "no",
-         "5",
-         "15",
-         "3,199",
+         "4",
+         "12",
+         "3,321",
          "-"
         ]
        ],
-       "note": "Selected: CAT 785C — 4 passes, body fill 0.99, ₮2,233 per m³.",
+       "note": "Selected: CAT 785C — 4 passes, body fill 0.99, ₮2,286 per m³.",
        "refs": [
         {
          "sheet": "DUMP SONGOLT",
@@ -5817,7 +5865,7 @@
      "group": "Haulage cost",
      "items": [
       {
-       "title": "Cost of one truck per shift",
+       "title": "Cost of one truck per shift (CAT 785C)",
        "formula": "z = wage + social insurance + depreciation + fuel + oil + spares + tyres + other",
        "inputs": [
         {
@@ -5846,9 +5894,9 @@
         },
         {
          "sym": "dep",
-         "name": "Depreciation (₮3.514 bn, 10 years)",
-         "value": 494929.57746478874,
-         "display": "494,930",
+         "name": "Depreciation (₮5.3 bn, 10 years)",
+         "value": 746478.873239437,
+         "display": "746,479",
          "unit": "₮",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5858,9 +5906,9 @@
         },
         {
          "sym": "fuel",
-         "name": "Fuel (50 L/h × ₮4,500 × 12 h × 0.83)",
-         "value": 2241000,
-         "display": "2,241,000",
+         "name": "Fuel (65 L/h × ₮4,500 × 12 h × 0.83)",
+         "value": 2913300,
+         "display": "2,913,300",
          "unit": "₮",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5871,8 +5919,8 @@
         {
          "sym": "oil",
          "name": "Oil (15 % of fuel)",
-         "value": 336150,
-         "display": "336,150",
+         "value": 436995,
+         "display": "436,995",
          "unit": "₮",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5883,8 +5931,8 @@
         {
          "sym": "spares",
          "name": "Spare parts",
-         "value": 333328,
-         "display": "333,328",
+         "value": 502742.857142857,
+         "display": "502,743",
          "unit": "₮",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5907,8 +5955,8 @@
         {
          "sym": "other",
          "name": "Other (10 %)",
-         "value": 398369.9363179075,
-         "display": "398,370",
+         "value": 517780.851609658,
+         "display": "517,781",
          "unit": "₮",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5920,12 +5968,52 @@
        "result": {
         "sym": "z",
         "name": "One truck per shift",
-        "value": 4382069.299496982,
-        "display": "4,382,069",
+        "value": 5695589.367706237,
+        "display": "5,695,589",
         "unit": "₮/shift",
         "ref": null
        },
-       "steps": "392,857 + 49,107 + 494,930 + 2,241,000 + 336,150 + 333,328 + 136,328 + 398,370 = 4,382,069 ₮/shift",
+       "steps": "392,857 + 49,107 + 746,479 + 2,913,300 + 436,995 + 502,743 + 136,328 + 517,781 = 5,695,589 ₮/shift",
+       "verified": true
+      },
+      {
+       "title": "Fleet cost per shift",
+       "formula": "Z_sh = z · N",
+       "inputs": [
+        {
+         "sym": "z",
+         "name": "One truck per shift",
+         "value": 5695589.367706237,
+         "display": "5,695,589",
+         "unit": "₮",
+         "ref": null
+        },
+        {
+         "sym": "N",
+         "name": "Trucks (from the truck selection)",
+         "value": 18,
+         "display": "18",
+         "unit": "",
+         "ref": {
+          "sheet": "HAUAL ZARDAL + ZARDAL",
+          "sheetEn": "Haulage cost",
+          "cell": "E29"
+         }
+        }
+       ],
+       "result": {
+        "sym": "Z_sh",
+        "name": "Fleet cost per shift",
+        "value": 102520608.618712,
+        "display": "102,520,609",
+        "unit": "₮/shift",
+        "ref": {
+         "sheet": "HAUAL ZARDAL + ZARDAL",
+         "sheetEn": "Haulage cost",
+         "cell": "E8"
+        }
+       },
+       "steps": "5,695,589 × 18 = 102,520,609 ₮/shift",
        "verified": true
       },
       {
@@ -5935,8 +6023,8 @@
         {
          "sym": "Z_sh",
          "name": "Fleet cost per shift (18 trucks)",
-         "value": 78877247.39094567,
-         "display": "78,877,247",
+         "value": 102520608.618712,
+         "display": "102,520,609",
          "unit": "₮",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5958,9 +6046,9 @@
         },
         {
          "sym": "A_yr",
-         "name": "Volume per year",
-         "value": 6500000,
-         "display": "6,500,000",
+         "name": "Rock hauled by truck per year (coal and waste)",
+         "value": 13750000,
+         "display": "13,750,000",
          "unit": "m³",
          "ref": {
           "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5972,8 +6060,8 @@
        "result": {
         "sym": "c",
         "name": "Haulage cost",
-        "value": 8615.822407318681,
-        "display": "8,615.8",
+        "value": 5293.79142685714,
+        "display": "5,293.8",
         "unit": "₮/m³",
         "ref": {
          "sheet": "HAUAL ZARDAL + ZARDAL",
@@ -5981,7 +6069,7 @@
          "cell": "E4"
         }
        },
-       "steps": "78,877,247 × 710 / 6,500,000 = 8,615.8 ₮/m³",
+       "steps": "102,520,609 × 710 / 13,750,000 = 5,293.8 ₮/m³",
        "note": "This is the haulage unit cost used in the total cost summary.",
        "verified": true
       },
@@ -6252,7 +6340,7 @@
      }
     },
     "t_load": {
-     "value": 141.56388110728435,
+     "value": 173.816718925098,
      "unit": "s",
      "name": "Loading",
      "ref": {
@@ -6382,12 +6470,12 @@
      }
     },
     "results": {
-     "T": 1374.1903073534172,
-     "N_e": 7,
-     "N": 21,
-     "Q": 3616.414388463516,
-     "Z_h": 8075810.44520548,
-     "c": 2233.0987485747173
+     "T": 1406.44314517123,
+     "N_e": 6,
+     "N": 18,
+     "Q": 3028.69889524144,
+     "Z_h": 6922123.23874755,
+     "c": 2285.51053709013
     }
    },
    "sources": [
@@ -6395,20 +6483,8 @@
    ],
    "review": [
     {
-     "level": "fix",
-     "text": "Loading time uses the coal backhoe's cycle (35.39 s) for the waste trucks, which the CAT 6040 loads (43.21 s). With 43.21 s: trip 23.4 min, 6 trucks per excavator, 18 trucks, ≈ ₮2,284/m³. The CAT 785C still ranks first."
-    },
-    {
-     "level": "fix",
-     "text": "The haulage cost sheet (₮8,616/m³, used in the total) is built for 18 CAT 777E trucks (₮3.514 bn each, 50 L/h) and 6.5 Mm³ a year, not for the 21 CAT 785C chosen on the selection sheet. Its fleet cost per shift (78,877,247) is typed in, = 18 × 4,382,069."
-    },
-    {
      "level": "check",
-     "text": "The truck comparison uses rock of 2.7 t/m³ (input data: 2.2) and two swell factors (1.3 for five trucks, 1.6 for four). Tyre cost (row 39) is empty, so tyres are missing from the comparison."
-    },
-    {
-     "level": "check",
-     "text": "Selection costs are per loose m³ in the body; per bank m³ (× 1.45) the CAT 785C costs ≈ ₮3,238/m³. Depreciation uses 8,760 h a year; trucks work about 7,070 h."
+     "text": "Tyre cost (row 39) is empty in the truck comparison. Selection costs are per loose m³ (per bank m³, × 1.45, the CAT 785C costs ≈ ₮3,314/m³), and depreciation uses 8,760 h a year while trucks work about 7,070 h."
     },
     {
      "level": "minor",
@@ -6416,7 +6492,7 @@
     },
     {
      "level": "minor",
-     "text": "Productivity sheet: output multiplies the payload by K_s·K_f (+17 %), and 92 t of this rock is 72.5 m³ loose, more than the 60.2 m³ body."
+     "text": "The productivity sheet (HAUAL BUTEL) still uses a 92 t CAT 777E and a 15 m³ excavator, and multiplies the payload by K_s·K_f (+17 %)."
     }
    ]
   },
@@ -6488,15 +6564,15 @@
    "keyFigures": [
     {
      "label": "Dump area per year",
-     "value": "35.8 ha"
+     "value": "41.2 ha"
     },
     {
      "label": "Trucks per hour",
-     "value": "16.4"
+     "value": "34.7"
     },
     {
      "label": "Dump front",
-     "value": "94 m"
+     "value": "200 m"
     },
     {
      "label": "Dozer pushes per load",
@@ -6514,8 +6590,8 @@
         {
          "sym": "V",
          "name": "Waste per year",
-         "value": 6500000,
-         "display": "6,500,000",
+         "value": 7500000,
+         "display": "7,500,000",
          "unit": "m³",
          "ref": {
           "sheet": "OVOLG",
@@ -6563,8 +6639,8 @@
        "result": {
         "sym": "S",
         "name": "Dump area per year",
-        "value": 357500.00000000006,
-        "display": "357,500",
+        "value": 412500,
+        "display": "412,500",
         "unit": "m²",
         "ref": {
          "sheet": "OVOLG",
@@ -6572,8 +6648,8 @@
          "cell": "E12"
         }
        },
-       "steps": "6,500,000 × 1.1 / (25 × 0.8) = 357,500 m²",
-       "note": "About 598 m × 598 m.",
+       "steps": "7,500,000 × 1.1 / (25 × 0.8) = 412,500 m²",
+       "note": "About 642 m × 642 m.",
        "verified": true
       },
       {
@@ -6583,8 +6659,8 @@
         {
          "sym": "V",
          "name": "Waste per year",
-         "value": 6500000,
-         "display": "6,500,000",
+         "value": 7500000,
+         "display": "7,500,000",
          "unit": "m³",
          "ref": {
           "sheet": "OVOLG",
@@ -6595,7 +6671,7 @@
         {
          "sym": "K_u",
          "name": "Time use factor",
-         "value": 0.8333333333333334,
+         "value": 0.833333333333333,
          "display": "0.833",
          "unit": "",
          "ref": {
@@ -6620,8 +6696,8 @@
        "result": {
         "sym": "V_h",
         "name": "Waste per hour",
-        "value": 928.5714285714286,
-        "display": "928.6",
+        "value": 1071.42857142857,
+        "display": "1,071",
         "unit": "m³/h",
         "ref": {
          "sheet": "OVOLG",
@@ -6629,7 +6705,7 @@
          "cell": "E16"
         }
        },
-       "steps": "6,500,000 / (24 × 0.833 × 350) = 928.6 m³/h",
+       "steps": "7,500,000 / (24 × 0.833 × 350) = 1,071 m³/h",
        "verified": true
       },
       {
@@ -6639,8 +6715,8 @@
         {
          "sym": "Q_h",
          "name": "Excavator hourly output",
-         "value": 409.2607169426942,
-         "display": "409.3",
+         "value": 743.587434528782,
+         "display": "743.6",
          "unit": "m³/h",
          "ref": {
           "sheet": "OVOLG",
@@ -6664,8 +6740,8 @@
        "result": {
         "sym": "V_h,e",
         "name": "Waste per hour",
-        "value": 1227.7821508280826,
-        "display": "1,228",
+        "value": 2230.76230358635,
+        "display": "2,231",
         "unit": "m³/h",
         "ref": {
          "sheet": "OVOLG",
@@ -6673,7 +6749,7 @@
          "cell": "E19"
         }
        },
-       "steps": "409.3 × 3 = 1,228 m³/h",
+       "steps": "743.6 × 3 = 2,231 m³/h",
        "verified": true
       },
       {
@@ -6683,8 +6759,8 @@
         {
          "sym": "V_h,e",
          "name": "Waste per hour",
-         "value": 1227.7821508280826,
-         "display": "1,228",
+         "value": 2230.76230358635,
+         "display": "2,231",
          "unit": "m³/h",
          "ref": {
           "sheet": "OVOLG",
@@ -6694,9 +6770,9 @@
         },
         {
          "sym": "γ",
-         "name": "Loose density used",
-         "value": 1.3,
-         "display": "1.3",
+         "name": "Loose density of waste (2.2 / 1.45)",
+         "value": 1.51724137931035,
+         "display": "1.517",
          "unit": "t/m³",
          "ref": {
           "sheet": "OVOLG",
@@ -6720,8 +6796,8 @@
        "result": {
         "sym": "N_h",
         "name": "Trucks per hour",
-        "value": 16.374304252678815,
-        "display": "16.37",
+        "value": 34.7221143996917,
+        "display": "34.72",
         "unit": "",
         "ref": {
          "sheet": "OVOLG",
@@ -6729,7 +6805,7 @@
          "cell": "E25"
         }
        },
-       "steps": "1,228 × 1.3 / 97.48 = 16.37",
+       "steps": "2,231 × 1.517 / 97.48 = 34.72",
        "verified": true
       },
       {
@@ -6739,8 +6815,8 @@
         {
          "sym": "N_h",
          "name": "Trucks per hour",
-         "value": 16.374304252678815,
-         "display": "16.37",
+         "value": 34.7221143996917,
+         "display": "34.72",
          "unit": "",
          "ref": {
           "sheet": "OVOLG",
@@ -6764,8 +6840,8 @@
        "result": {
         "sym": "N_s",
         "name": "Trucks at once",
-        "value": 0.6276816630193545,
-        "display": "0.63",
+        "value": 1.33101438532152,
+        "display": "1.33",
         "unit": "",
         "ref": {
          "sheet": "OVOLG",
@@ -6773,7 +6849,7 @@
          "cell": "E30"
         }
        },
-       "steps": "16.37 × 2.3 / 60 = 0.63",
+       "steps": "34.72 × 2.3 / 60 = 1.33",
        "verified": true
       },
       {
@@ -6783,8 +6859,8 @@
         {
          "sym": "N_s",
          "name": "Trucks at once",
-         "value": 0.6276816630193545,
-         "display": "0.63",
+         "value": 1.33101438532152,
+         "display": "1.33",
          "unit": "",
          "ref": {
           "sheet": "OVOLG",
@@ -6808,8 +6884,8 @@
        "result": {
         "sym": "L_t",
         "name": "Tipping length",
-        "value": 15.692041575483861,
-        "display": "15.69",
+        "value": 33.2753596330379,
+        "display": "33.28",
         "unit": "m",
         "ref": {
          "sheet": "OVOLG",
@@ -6817,7 +6893,7 @@
          "cell": "E32"
         }
        },
-       "steps": "0.63 × 25 = 15.69 m",
+       "steps": "1.33 × 25 = 33.28 m",
        "verified": true
       },
       {
@@ -6827,8 +6903,8 @@
         {
          "sym": "N_t",
          "name": "Tipping sections",
-         "value": 0.6276816630193545,
-         "display": "0.63",
+         "value": 1.33101438532152,
+         "display": "1.33",
          "unit": "",
          "ref": {
           "sheet": "OVOLG",
@@ -6839,8 +6915,8 @@
         {
          "sym": "N_l",
          "name": "Levelling sections",
-         "value": 0.6276816630193545,
-         "display": "0.63",
+         "value": 1.33101438532152,
+         "display": "1.33",
          "unit": "",
          "ref": {
           "sheet": "OVOLG",
@@ -6852,8 +6928,8 @@
        "result": {
         "sym": "L",
         "name": "Dump front",
-        "value": 94.15224945290316,
-        "display": "94.15",
+        "value": 199.652157798227,
+        "display": "199.7",
         "unit": "m",
         "ref": {
          "sheet": "OVOLG",
@@ -6861,7 +6937,7 @@
          "cell": "E38"
         }
        },
-       "steps": "60 × (0.63 + 0.63 + 0.5 × 0.63) = 94.15 m",
+       "steps": "60 × (1.33 + 1.33 + 0.5 × 1.33) = 199.7 m",
        "explain": "The front is split into sections where trucks tip, where the dozer levels, and a reserve.",
        "verified": true
       }
@@ -7021,8 +7097,8 @@
         {
          "sym": "V_h",
          "name": "Waste per hour",
-         "value": 928.5714285714286,
-         "display": "928.6",
+         "value": 1071.42857142857,
+         "display": "1,071",
          "unit": "m³/h",
          "ref": {
           "sheet": "OVOLG",
@@ -7046,8 +7122,8 @@
        "result": {
         "sym": "V_sh",
         "name": "Dozer work",
-        "value": 11141.987185571903,
-        "display": "11,142",
+        "value": 12856.1390602753,
+        "display": "12,856",
         "unit": "m³/shift",
         "ref": {
          "sheet": "OVOLG",
@@ -7055,7 +7131,7 @@
          "cell": "E41"
         }
        },
-       "steps": "12 × 928.6 × 99.99 / 100 = 11,142 m³/shift",
+       "steps": "12 × 1,071 × 99.99 / 100 = 12,856 m³/shift",
        "verified": true
       },
       {
@@ -7107,16 +7183,8 @@
    ],
    "review": [
     {
-     "level": "fix",
-     "text": "The 'loose density' (E27 = 1.3) is linked to the coal swell factor. Waste loose density is 2.2 / 1.45 ≈ 1.52 t/m³."
-    },
-    {
      "level": "check",
-     "text": "Typed values: 6.5 Mm³ a year (E13), excavator output 409.3 m³/h (E20, the excavator sheet gives 747.7) and the spill area 9.86 m² (E48). The truck data (60.2 m³, 6.105 m body, 97.5 t) are for the CAT 777E, not the CAT 785C."
-    },
-    {
-     "level": "check",
-     "text": "F48 has a misplaced bracket (the cot difference sits inside COT), so it returns 106 m²; that is why E48 was typed."
+     "text": "F48 has a misplaced bracket (the cot difference sits inside COT), so the spill area E48 = 9.86 m² is typed. The truck data (60.2 m³, 6.105 m body) are for the CAT 777E, and the payload (97.5 t) uses the coal density."
     },
     {
      "level": "minor",
@@ -7182,7 +7250,7 @@
     },
     {
      "label": "Coal per year",
-     "value": "12 Mt"
+     "value": "10 Mt"
     },
     {
      "label": "Coal density",
@@ -7285,18 +7353,18 @@
          "2.2 t/m³"
         ],
         [
-         "Shear strength (sheet)",
-         "13.73 MPa",
-         "7.07 MPa"
+         "Shear strength",
+         "9.63 MPa",
+         "12.79 MPa"
         ],
         [
-         "Brittleness σc/σt (sheet)",
-         "7.46",
-         "8.30"
+         "Brittleness σc/σt",
+         "8.30",
+         "7.46"
         ],
         [
-         "Hardness f (sheet)",
-         "5.27",
+         "Hardness f",
+         "4.91",
          "5.75"
         ]
        ],
@@ -7309,39 +7377,39 @@
        ]
       },
       {
-       "title": "Brittleness",
+       "title": "Brittleness (coal)",
        "formula": "m = σ_c / σ_t",
        "inputs": [
         {
          "sym": "σ_c",
-         "name": "Compressive strength",
-         "value": 50,
-         "display": "50",
+         "name": "Compressive strength of coal",
+         "value": 39,
+         "display": "39",
          "unit": "MPa",
          "ref": {
           "sheet": "ugugdul",
           "sheetEn": "Input data",
-          "cell": "E4"
+          "cell": "E2"
          }
         },
         {
          "sym": "σ_t",
-         "name": "Tensile strength",
-         "value": 6.7,
-         "display": "6.7",
+         "name": "Tensile strength of coal",
+         "value": 4.7,
+         "display": "4.7",
          "unit": "MPa",
          "ref": {
           "sheet": "ugugdul",
           "sheetEn": "Input data",
-          "cell": "E5"
+          "cell": "E3"
          }
         }
        ],
        "result": {
         "sym": "m",
-        "name": "Brittleness (sheet row 5, first value)",
-        "value": 7.462686567164179,
-        "display": "7.46",
+        "name": "Brittleness of coal",
+        "value": 8.29787234042553,
+        "display": "8.30",
         "unit": "",
         "ref": {
          "sheet": "ugugdul",
@@ -7349,7 +7417,7 @@
          "cell": "E10"
         }
        },
-       "steps": "50 / 6.7 = 7.46",
+       "steps": "39 / 4.7 = 8.30",
        "verified": true
       },
       {
@@ -7391,20 +7459,8 @@
      "items": [
       {
        "title": "Annual coal output",
-       "formula": "Q = A · h · L_f · n",
+       "formula": "Q = h · L_f · (A · (n − 1) + A_d)",
        "inputs": [
-        {
-         "sym": "A",
-         "name": "Working area width",
-         "value": 100,
-         "display": "100",
-         "unit": "m",
-         "ref": {
-          "sheet": "ugugdul",
-          "sheetEn": "Input data",
-          "cell": "E21"
-         }
-        },
         {
          "sym": "h",
          "name": "Coal bench height",
@@ -7430,6 +7486,18 @@
          }
         },
         {
+         "sym": "A",
+         "name": "Yearly advance of seams 1 and 2",
+         "value": 100,
+         "display": "100",
+         "unit": "m",
+         "ref": {
+          "sheet": "ugugdul",
+          "sheetEn": "Input data",
+          "cell": "E21"
+         }
+        },
+        {
          "sym": "n",
          "name": "Coal seams",
          "value": 3,
@@ -7440,13 +7508,25 @@
           "sheetEn": "Input data",
           "cell": "E14"
          }
+        },
+        {
+         "sym": "A_d",
+         "name": "Yearly advance of seam 3 (dragline strip)",
+         "value": 50,
+         "display": "50",
+         "unit": "m",
+         "ref": {
+          "sheet": "ugugdul",
+          "sheetEn": "Input data",
+          "cell": "E22"
+         }
         }
        ],
        "result": {
         "sym": "Q",
         "name": "Coal per year",
-        "value": 7500000,
-        "display": "7,500,000",
+        "value": 6250000,
+        "display": "6,250,000",
         "unit": "m³/yr",
         "ref": {
          "sheet": "ugugdul",
@@ -7454,7 +7534,7 @@
          "cell": "E23"
         }
        },
-       "steps": "100 × 10 × 2,500 × 3 = 7,500,000 m³/yr",
+       "steps": "10 × 2,500 × (100 × (3 − 1) + 50) = 6,250,000 m³/yr",
        "verified": true
       },
       {
@@ -7464,8 +7544,8 @@
         {
          "sym": "Q",
          "name": "Coal per year",
-         "value": 7500000,
-         "display": "7,500,000",
+         "value": 6250000,
+         "display": "6,250,000",
          "unit": "m³/yr",
          "ref": {
           "sheet": "ugugdul",
@@ -7489,8 +7569,8 @@
        "result": {
         "sym": "Q_t",
         "name": "Coal per year",
-        "value": 12000000,
-        "display": "12,000,000",
+        "value": 10000000,
+        "display": "10,000,000",
         "unit": "t/yr",
         "ref": {
          "sheet": "ugugdul",
@@ -7498,23 +7578,35 @@
          "cell": "F23"
         }
        },
-       "steps": "7,500,000 × 1.6 = 12,000,000 t/yr",
+       "steps": "6,250,000 × 1.6 = 10,000,000 t/yr",
        "verified": true
       },
       {
        "title": "Coal digging cost (CAT 6030)",
-       "formula": "c = Z / (3 · Q_sh)",
+       "formula": "c = Z / (N · Q_sh)",
        "inputs": [
         {
          "sym": "Z",
          "name": "Cost per shift (3 machines)",
-         "value": 14540166.79508169,
-         "display": "14,540,167",
+         "value": 25931972.9550817,
+         "display": "25,931,973",
          "unit": "₮",
          "ref": {
           "sheet": "экскаватораар ухаж ачих тооцоо",
           "sheetEn": "Excavator digging and loading",
           "cell": "E45"
+         }
+        },
+        {
+         "sym": "N",
+         "name": "Excavators",
+         "value": 3,
+         "display": "3",
+         "unit": "",
+         "ref": {
+          "sheet": "экскаватораар ухаж ачих тооцоо",
+          "sheetEn": "Excavator digging and loading",
+          "cell": "E33"
          }
         },
         {
@@ -7533,8 +7625,8 @@
        "result": {
         "sym": "c",
         "name": "Cost per m³ of coal",
-        "value": 1127.9657547046263,
-        "display": "1,128.0",
+        "value": 2011.69476646945,
+        "display": "2,011.7",
         "unit": "₮/m³",
         "ref": {
          "sheet": "экскаватораар ухаж ачих тооцоо",
@@ -7542,7 +7634,7 @@
          "cell": "E44"
         }
        },
-       "steps": "14,540,167 / (3 × 4,297) = 1,128.0 ₮/m³",
+       "steps": "25,931,973 / (3 × 4,297) = 2,011.7 ₮/m³",
        "verified": true
       }
      ]
@@ -7553,10 +7645,6 @@
     "Model specs v11 (layer depths and colours)"
    ],
    "review": [
-    {
-     "level": "fix",
-     "text": "Rows 4–6 of the input sheet mix the coal and waste columns. Consistent values: coal brittleness 8.30, shear strength 9.63 MPa, f 4.91; waste 7.46, 12.79 MPa, 5.75."
-    },
     {
      "level": "minor",
      "text": "Layer thicknesses differ: workbook seams 10/10/10 m and waste 10/20/50 m; model seams 10/10/12 m and waste 20/10/50 m; presentation seams 11/11/22 m."
@@ -8313,7 +8401,7 @@
         {
          "sym": "S_sh",
          "name": "Road area per shift",
-         "value": 17766.197183098593,
+         "value": 17766.1971830986,
          "display": "17,766",
          "unit": "m²",
          "ref": {
@@ -8359,7 +8447,7 @@
    "review": [
     {
      "level": "check",
-     "text": "Social insurance here is 27 % (other sheets 12.5–13.5 %); the road area (12,614,000 m²) is typed in from another file; working days are 320 here and 350 elsewhere."
+     "text": "Social insurance here is 27 % (other sheets 12.5–13.5 %); working days are 320 here and 350 elsewhere. The road area (12,614,000 m²) comes from another file and is now written in as a number."
     }
    ]
   },
