@@ -194,6 +194,10 @@ class Tour {
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
+    // a window with no size yet (hidden pane, background frame) would give the camera NaN numbers:
+    // wait for a real size before framing or drawing anything
+    this.blank = !(w > 1 && h > 1);
+    if (this.blank) { this.free = this.free || { w: 1, h: 1, W: 1, H: 1 }; return; }
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     // wide screens: the text column covers the right part, so frame the model in the left part;
@@ -284,7 +288,7 @@ class Tour {
 
   loop(now) {
     requestAnimationFrame(this.loop);
-    if (document.hidden) { this.last = 0; return; }
+    if (document.hidden || this.blank) { this.last = 0; return; }
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     this.last = now;
     if (this.cam.to) {
@@ -807,8 +811,15 @@ function bindScroll(tour) {
   // deep link: design.html#dragline
   const h = location.hash.slice(1);
   const first = h && document.querySelector(`.chapter[data-ch="${CSS.escape(h)}"]`);
-  if (first) first.scrollIntoView({ behavior: 'instant', block: 'start' });
-  pick();
+  const sized = () => window.innerWidth > 1 && window.innerHeight > 1;
+  const jump = () => { if (first) first.scrollIntoView({ behavior: 'instant', block: 'start' }); active = null; pick(); };
+  if (sized()) jump();
+  else {
+    // the page opened without a size: the text has no layout yet, so jump once it has one
+    pick();
+    const once = () => { if (sized()) { window.removeEventListener('resize', once); jump(); } };
+    window.addEventListener('resize', once);
+  }
 }
 
 // Zoomable drawing: the sheet is inserted as inline SVG and zoomed by changing its viewBox, so lines stay sharp
