@@ -54,8 +54,9 @@ body.no3d #scene3d { display: none; }
 .sheet-list { display: grid; gap: 6px; margin: 10px 0 4px; }
 .sheet-list button { display: flex; align-items: center; gap: 10px; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 9px 12px; font-size: 14.5px; font-weight: 650; cursor: pointer; }
 .sheet-list .n { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--ink); color: var(--amber); font-size: 12.5px; font-weight: 800; flex: none; }
-.step .card { opacity: .38; transform: translateY(8px); transition: opacity .35s ease, transform .35s ease; }
-.step.on .card, .step.intro .card { opacity: 1; transform: none; }
+/* the scroll sets --v (0..1) on each step: the card rises into place and comes into focus */
+.step .card { --vv: var(--v, 1); opacity: calc(.28 + .72 * var(--vv)); transform: translateY(calc((1 - var(--vv)) * 34px)) scale(calc(.965 + .035 * var(--vv))); transform-origin: 50% 100%; will-change: transform, opacity; }
+@media (prefers-reduced-motion: reduce) { .step .card { transform: none; transition: opacity .2s; } }
 @media (max-width: 899px) {
   /* phones: cards sit low so the model shows above them */
   .step { min-height: 92vh; min-height: 92dvh; }

@@ -1,6 +1,7 @@
-// Design walk-through: the six sheets of op ashig.dwg, each rebuilt in 3D from its own plan and section.
-// Scrolling the text moves the camera: first the sheet itself (section A-A stands in front of the model), then the
-// plan seen from above (the drawing lies on the ground), then the machines working in 3D.
+// Schematics walk-through: the six schematic sheets of op ashig.dwg, each rebuilt in 3D from its own plan and section.
+// The camera is tied to the scroll position: each card has a view, and between two cards the camera glides from one
+// view to the next as far as the page has been scrolled, easing after the scroll so small movements follow smoothly.
+// Between chapters the scene dips to the paper colour and the next sheet comes in.
 import {
   ACESFilmicToneMapping, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DirectionalLight, DoubleSide,
   Float32BufferAttribute, Fog, Group, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial, PCFSoftShadowMap,
@@ -180,10 +181,16 @@ class Tour {
     this.scene.add(hemi, sun, sun.target);
     this.chapters = data.chapters.map((c, i) => ({ data: c, i, built: null }));
     this.cur = -1;
-    this.step = 0;
-    this.cam = { from: null, to: null, t0: 0, dur: 1 };
+    this.p = 0;                                   // scroll position inside the chapter, in steps (1.5 = halfway from card 2 to 3)
+    this.fade = 0;                                // 0..1 dip between chapters
+    this.want = null;                             // the view the scroll asks for
+    this.cam = { target: new Vector3(), dir: new Vector3(0, 0.5, 1).normalize(), dist: 600, fov: 32 };
     this.camPos = new Vector3(0, 300, 600);
     this.camTarget = new Vector3();
+    this.pointer = { x: 0, y: 0, sx: 0, sy: 0 };
+    if (window.matchMedia('(pointer: fine)').matches && !reduced) {
+      window.addEventListener('pointermove', (e) => { this.pointer.x = (e.clientX / window.innerWidth) * 2 - 1; this.pointer.y = (e.clientY / window.innerHeight) * 2 - 1; }, { passive: true });
+    }
     this.time = 0;
     this.last = 0;
     this.loop = this.loop.bind(this);
@@ -207,7 +214,9 @@ class Tour {
     this.camera.setViewOffset(w, h, off, offY, w, h);
     this.free = { w: w - 2 * off, h: h - 2 * offY, W: w, H: h };
     this.camera.updateProjectionMatrix();
-    if (this.cur >= 0) this.go(this.cur, this.step, true);
+    // the views fit the free part of the screen, so they change with its size
+    for (const ch of this.chapters) if (ch.built) ch.built.views = null;
+    if (this.cur >= 0) this.setScroll(this.cur, this.p, this.fade, true);
   }
 
   build(k) {
@@ -248,42 +257,66 @@ class Tour {
     return { pos: t.clone().addScaledVector(d, dist), target: t, elev };
   }
 
-  go(k, step, instant = false) {
-    if (k !== this.cur) {
-      for (const [i, ch] of this.chapters.entries()) {
-        if (ch.built) ch.built.group.visible = i === k;
-      }
-      this.cur = k;
-      const b = this.build(k);
-      b.group.visible = true;
-      this.renderer.clippingPlanes = b.clip || [];
-      const s = b.sun || [160, 260, 140];
-      this.sun.position.set(...s);
-      this.sun.target.position.set(0, 0, 0);
-      const sc = this.sun.shadow.camera;
-      const R = b.shadowR || 160;
-      Object.assign(sc, { left: -R, right: R, top: R, bottom: -R, near: 10, far: 1200 });
-      sc.updateProjectionMatrix();
-      instant = true;
-      // drop textures of chapters far from here (phones have little GPU memory)
-      for (const ch of this.chapters) {
-        if (!ch.built || Math.abs(ch.i - k) <= 1) continue;
-        for (const m of [ch.built.planMat, ch.built.board?.material]) if (m?.map) { m.map.dispose(); m.map = null; m.needsUpdate = true; }
-        ch.texDropped = true;
-      }
-      if (this.chapters[k].texDropped) { this.chapters[k].texDropped = false; this.loadTextures(this.chapters[k]); }
+  // switch the scene to chapter k (its model, light, clipping); textures of far chapters are dropped
+  enter(k) {
+    for (const [i, ch] of this.chapters.entries()) {
+      if (ch.built) ch.built.group.visible = i === k;
     }
-    this.step = step;
-    const b = this.chapters[k].built;
-    const v = b.steps[Math.min(step, b.steps.length - 1)](this);
-    b.stepNow = step;
-    v.fov = v.fov || 32;
-    if (instant || reduced) { this.camPos.copy(v.pos); this.camTarget.copy(v.target); this.setFov(v.fov); this.cam.to = null; }
-    else this.cam = { fromPos: this.camPos.clone(), fromT: this.camTarget.clone(), fromFov: this.camera.fov, to: v, t0: performance.now(), dur: 1500 };
-    if (b.onStep) b.onStep(step);
+    this.cur = k;
+    const b = this.build(k);
+    b.group.visible = true;
+    this.renderer.clippingPlanes = b.clip || [];
+    const s = b.sun || [160, 260, 140];
+    this.sun.position.set(...s);
+    this.sun.target.position.set(0, 0, 0);
+    const sc = this.sun.shadow.camera;
+    const R = b.shadowR || 160;
+    Object.assign(sc, { left: -R, right: R, top: R, bottom: -R, near: 10, far: 1200 });
+    sc.updateProjectionMatrix();
+    // drop textures of chapters far from here (phones have little GPU memory)
+    for (const ch of this.chapters) {
+      if (!ch.built || Math.abs(ch.i - k) <= 1) continue;
+      for (const m of [ch.built.planMat, ch.built.board?.material]) if (m?.map) { m.map.dispose(); m.map = null; m.needsUpdate = true; }
+      ch.texDropped = true;
+    }
+    if (this.chapters[k].texDropped) { this.chapters[k].texDropped = false; this.loadTextures(this.chapters[k]); }
     // build the next chapter while the visitor reads, so scrolling on does not stall
     const nxt = this.chapters[k + 1];
     if (nxt && !nxt.built) (window.requestIdleCallback || ((f) => setTimeout(f, 400)))(() => { if (!nxt.built) this.build(k + 1); });
+  }
+
+  // one view per card, as target + direction + distance, so the camera can swing between them
+  computeViews(b) {
+    b.views = b.steps.map((f) => {
+      const v = f(this), off = v.pos.clone().sub(v.target);
+      return { target: v.target.clone(), dir: off.clone().normalize(), dist: off.length(), fov: v.fov || 32 };
+    });
+    b.scrub?.(b.p ?? 0, true);                    // the views may have moved things (the sight chapter's road): put them back
+  }
+
+  // the page tells the tour where the reader is: chapter k, position p in steps, fade 0..1 between chapters
+  setScroll(k, p, fade, snap = false) {
+    if (this.blank) return;
+    if (reduced) { p = Math.round(p); fade = 0; }
+    if (k !== this.cur) { this.enter(k); snap = true; }
+    const b = this.chapters[k].built;
+    if (!b.views) this.computeViews(b);
+    const n = b.views.length;
+    p = clamp(p, 0, n - 1);
+    this.p = p; this.fade = fade;
+    b.p = p; b.stepNow = Math.round(p);
+    b.scrub?.(p);
+    const i = Math.min(Math.floor(p), n - 1), j = Math.min(i + 1, n - 1), f = p - i;
+    const A = b.views[i], B = b.views[j];
+    const dir = A.dir.clone().lerp(B.dir, f);
+    if (dir.lengthSq() < 1e-6) dir.copy(B.dir);
+    this.want = {
+      target: A.target.clone().lerp(B.target, f), dir: dir.normalize(),
+      dist: Math.exp(lerp(Math.log(A.dist), Math.log(B.dist), f)), fov: lerp(A.fov, B.fov, f),
+    };
+    if (snap || reduced) {
+      this.cam.target.copy(this.want.target); this.cam.dir.copy(this.want.dir); this.cam.dist = this.want.dist; this.cam.fov = this.want.fov;
+    }
   }
 
   loop(now) {
@@ -291,23 +324,43 @@ class Tour {
     if (document.hidden || this.blank) { this.last = 0; return; }
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     this.last = now;
-    if (this.cam.to) {
-      const u = ease(clamp((now - this.cam.t0) / this.cam.dur, 0, 1));
-      this.camPos.lerpVectors(this.cam.fromPos, this.cam.to.pos, u);
-      this.camTarget.lerpVectors(this.cam.fromT, this.cam.to.target, u);
-      if (this.camera.fov !== this.cam.to.fov) this.setFov(lerp(this.cam.fromFov, this.cam.to.fov, u));
-      if (u >= 1) this.cam.to = null;
+    this.onFrame?.();                              // the page reads the scroll position and calls setScroll
+    const c = this.cam, w = this.want;
+    if (w) {
+      // follow the scroll with a short ease, so a small scroll moves the camera a little and it glides there
+      const k = reduced ? 1 : 1 - Math.exp(-dt * 5.5);
+      c.target.lerp(w.target, k);
+      c.dir.lerp(w.dir, k).normalize();
+      c.dist = Math.exp(lerp(Math.log(c.dist), Math.log(w.dist), k));
+      c.fov = lerp(c.fov, w.fov, k);
     }
+    // between chapters the camera pulls back a little while the scene dips to the paper colour
+    const dist = c.dist * (1 + 0.35 * this.fade);
+    this.camTarget.copy(c.target);
+    this.camPos.copy(c.target).addScaledVector(c.dir, dist);
+    if (!reduced) {
+      // a slow sway and, with a mouse, a slight lean toward the pointer: the scene never looks frozen
+      const P = this.pointer;
+      P.sx = lerp(P.sx, P.x, 1 - Math.exp(-dt * 3)); P.sy = lerp(P.sy, P.y, 1 - Math.exp(-dt * 3));
+      const right = new Vector3().crossVectors(new Vector3(0, 1, 0), c.dir);
+      if (right.lengthSq() < 1e-6) right.set(1, 0, 0);
+      right.normalize();
+      const up = new Vector3().crossVectors(c.dir, right).normalize();
+      const sway = Math.sin(now / 1000 * 0.21) * 0.012;
+      this.camPos.addScaledVector(right, dist * (sway + P.sx * 0.03)).addScaledVector(up, dist * (-P.sy * 0.02));
+    }
+    this.setFov(c.fov);
     this.camera.position.copy(this.camPos);
     this.camera.lookAt(this.camTarget);
+    this.canvas.style.opacity = this.fade > 0.001 ? (1 - this.fade).toFixed(3) : '';
     const ch = this.chapters[this.cur];
     if (ch?.built) {
       if (!reduced || ch.built.stepNow === 0) this.time += dt;
       ch.built.update?.(reduced ? 0 : dt, this.time);
       const b = ch.built.board;
       if (b) {
-        const want = ch.built.stepNow === 0 ? 1 : 0;
-        b.material.opacity = lerp(b.material.opacity, want, Math.min(1, dt * 4 + (reduced ? 1 : 0)));
+        // the section sheet stands in front at the first card and fades as the scroll moves on
+        b.material.opacity = 1 - sstep(this.p);
         b.visible = b.material.opacity > 0.02;
       }
     }
@@ -667,7 +720,14 @@ const BUILD = {
       () => { set(1, false); return driver(); },
       (T) => { set(1, true); return T.view(null, { target: [0, 8, 0], dir: [0.05, 0.3, 1], fit: [170, 34] }); },
     ];
-    return { group: g, board: bd, steps, update, clip: [], sun: [60, 220, 180], shadowR: 150 };
+    let lastMix = -1, lastLine = null;
+    const scrub = (p, force) => {                 // scrolling from card 2 to card 3 flattens the crest; card 4 shows the sight line
+      const m = clamp(p - 1, 0, 1), showLine = p > 2.5;
+      if (!force && Math.abs(m - lastMix) < 1e-3 && showLine === lastLine) return;
+      lastMix = m; lastLine = showLine;
+      set(m, showLine);
+    };
+    return { group: g, board: bd, steps, scrub, update, clip: [], sun: [60, 220, 180], shadowR: 150 };
   },
 
   // 5. dumping at the crest: trucks back up to the safety bund and tip, a dozer pushes over the edge
@@ -790,33 +850,67 @@ const BUILD = {
 function bindScroll(tour) {
   const steps = [...document.querySelectorAll('.step[data-ch]')];
   const ids = tour.data.chapters.map((c) => c.id);
-  let active = null;
-  const pick = () => {
-    const line = window.innerHeight * (window.innerWidth < 900 ? 0.72 : 0.55);
-    let best = steps[0];
-    for (const s of steps) if (s.getBoundingClientRect().top < line) best = s;
-    if (best === active) return;
-    active = best;
-    const k = ids.indexOf(best.dataset.ch), st = Number(best.dataset.step || 0);
-    if (k < 0) return;
-    steps.forEach((s) => s.classList.toggle('on', s === best));
-    tour.go(k, st);
-    document.querySelectorAll('.dots a').forEach((a, i) => a.classList.toggle('on', i === k));
-    const id = ids[k];
-    if (location.hash.slice(1) !== id) history.replaceState(null, '', `#${id}`);
+  const dots = [...document.querySelectorAll('.dots a')];
+  // a card is "in place" when its step's top reaches the top of the window (desktop: card centred; phone: card at the bottom)
+  let marks = [];
+  const measure = () => {
+    const y = window.scrollY;
+    marks = steps.map((el) => ({ el, k: ids.indexOf(el.dataset.ch), step: Number(el.dataset.step || 0), y: el.getBoundingClientRect().top + y }))
+      .filter((m) => m.k >= 0);
   };
-  let raf = 0;
-  window.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; pick(); }); }, { passive: true });
-  window.addEventListener('resize', () => { active = null; pick(); });
+  // easing inside one scroll interval: hold the view while the card is being read, move while the next comes in
+  const glide = (f) => sstep((f - 0.12) / 0.76);
+  let lastKey = '', activeEl = null, activeK = -1;
+  const frame = () => {
+    if (!marks.length) return;
+    const vh = window.innerHeight, y = window.scrollY;
+    let i = 0;
+    while (i < marks.length - 1 && marks[i + 1].y <= y) i++;
+    const A = marks[i], B = marks[Math.min(i + 1, marks.length - 1)];
+    const f = B === A || y <= A.y ? 0 : clamp((y - A.y) / (B.y - A.y), 0, 1);
+    let k = A.k, p = A.step, fade = 0, near = f < 0.5 ? A : B;
+    if (B.k === A.k) p = A.step + (B.step - A.step) * glide(f);
+    else {
+      // into the next chapter: dip to the paper colour, switch at the middle, come back
+      const x = 1 - Math.abs(f - 0.5) * 2;
+      fade = sstep((x - 0.3) / 0.55);
+      if (f >= 0.5) { k = B.k; p = B.step; }
+    }
+    tour.setScroll(k, p, fade);
+    // cards: each one comes up and into focus as it reaches its place
+    for (const m of marks) {
+      const d = Math.abs(y - m.y);
+      if (d > vh * 1.6) { if (m.v !== 0) { m.v = 0; m.el.style.setProperty('--v', '0'); } continue; }
+      const v = reduced ? (m === near ? 1 : 0) : sstep(1 - d / (vh * 0.7));
+      if (m.v === undefined || Math.abs(m.v - v) > 0.004) { m.v = v; m.el.style.setProperty('--v', v.toFixed(3)); }
+    }
+    if (near.el !== activeEl) {
+      activeEl?.classList.remove('on');
+      near.el.classList.add('on');
+      activeEl = near.el;
+    }
+    const kk = near.k;
+    if (kk !== activeK) {
+      activeK = kk;
+      dots.forEach((a, n) => a.classList.toggle('on', n === kk));
+      const key = ids[kk];
+      if (key !== lastKey && location.hash.slice(1) !== key) history.replaceState(null, '', `#${key}`);
+      lastKey = key;
+    }
+  };
+  tour.onFrame = frame;
+  measure();
+  window.addEventListener('resize', measure);
+  window.addEventListener('load', measure);
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(document.querySelector('.story'));
   // deep link: design.html#dragline
   const h = location.hash.slice(1);
   const first = h && document.querySelector(`.chapter[data-ch="${CSS.escape(h)}"]`);
   const sized = () => window.innerWidth > 1 && window.innerHeight > 1;
-  const jump = () => { if (first) first.scrollIntoView({ behavior: 'instant', block: 'start' }); active = null; pick(); };
+  const jump = () => { if (first) first.scrollIntoView({ behavior: 'instant', block: 'start' }); measure(); frame(); };
   if (sized()) jump();
   else {
     // the page opened without a size: the text has no layout yet, so jump once it has one
-    pick();
     const once = () => { if (sized()) { window.removeEventListener('resize', once); jump(); } };
     window.addEventListener('resize', once);
   }
