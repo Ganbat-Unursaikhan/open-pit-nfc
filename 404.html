@@ -13,7 +13,7 @@
     var base = parts.length >= 2 ? '/' + parts[0] + '/' : '/';  // project site: /<repo>/<tag>; user site: /<tag>
     var tag = parts[parts.length - 1].replace(/\.html?$/i, '');
     if (base === location.pathname) return;                     // never redirect to the same address
-    if (/^(design|drawings?|op-?ashig)$/i.test(tag)) { location.replace(base + 'design.html' + location.hash); return; }   // the design walk-through
+    if (/^(design|drawings?|op-?ashig|schem(e|es|atics?)|sxem)$/i.test(tag)) { location.replace(base + 'design.html' + location.hash); return; }   // the schematics walk-through
     location.replace(base + '?tag=' + encodeURIComponent(tag) + location.hash);
   })();
 </script>

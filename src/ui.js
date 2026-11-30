@@ -82,9 +82,9 @@ const SCREEN_NOTE = {
   lighting: 'This stop shows the model at night: the pole lamps, the glowing wire between the poles, the light towers and the LED strips under the truck lanes are lit. Try it, at the top, sets any time of day.',
 };
 
-// Sheets of the design drawing (op ashig.dwg) that belong to each stop; design.html walks through them in 3D
+// Schematic sheets of the drawing op ashig.dwg that belong to each stop; design.html walks through them in 3D
 const DESIGN = {
-  overview: [['', 'Mine design in 3D', 'Six sheets of the design drawing, rebuilt in 3D', 'face']],
+  overview: [['', 'Mining schematics in 3D', 'The six technological schematics, rebuilt in 3D', 'face']],
   'dig-load': [['face', 'Digging and loading face', 'Sheet 1:500 · CAT 6040 and CAT 785C']],
   dragline: [['dragline', 'Dragline stripping with re-handling', 'Sheet 1:1000 · CAT 8200 on its pad']],
   haulage: [['lanes', 'Haul road: lanes and width', 'Sheet 1:200 · three lanes, 31.5 m'], ['sight', 'Seeing danger over a crest', 'Sheet 1:500 · 140 m sight distance']],
@@ -94,7 +94,7 @@ const DESIGN = {
 export function designHTML(id) {
   const list = DESIGN[id];
   if (!list) return '';
-  return `<section class="section"><h2>${id === 'overview' ? 'Design drawings' : 'Design drawing'}</h2><div class="design-cards">${list.map(([ch, title, sub, img]) => `
+  return `<section class="section"><h2>${id === 'overview' ? 'Technological schematics' : 'Technological schematic'}</h2><div class="design-cards">${list.map(([ch, title, sub, img]) => `
     <a class="design-card" href="design.html${ch ? `#${ch}` : ''}"><img src="img/design/${img || ch}.jpg" alt="" width="240" height="150" loading="lazy">
       <span><b>${esc(title)}</b><small>${esc(sub)}</small><em>Walk through it in 3D ›</em></span></a>`).join('')}</div></section>`;
 }
