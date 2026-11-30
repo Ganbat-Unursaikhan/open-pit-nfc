@@ -1,6 +1,7 @@
 // Open Pit Project · NFC web app. Entry point: loads data + model, wires pins, deep links and the details sheet.
 import { Vector3 } from 'three';
 import { Viewer } from './viewer.js';
+import { World } from './world.js';
 import { nodeHTML, stopCardsHTML, ICON } from './ui.js';
 import { esc } from './format.js';
 import { buildIndex, readTag, resolve, urlFor } from './router.js';
@@ -8,8 +9,11 @@ import { buildIndex, readTag, resolve, urlFor } from './router.js';
 const $ = (id) => document.getElementById(id);
 const desktop = window.matchMedia('(min-width: 900px)');
 const narrow = window.matchMedia('(max-width: 599px)');
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-const state = { review: new URLSearchParams(window.location.search).get('review') === '1', data: null, nodes: [], byId: new Map(), index: null, current: null, viewer: null, sheet: 'peek', peekPx: 300 };
+const state = { review: new URLSearchParams(window.location.search).get('review') === '1', data: null, nodes: [], byId: new Map(), index: null, current: null,
+  viewer: null, world: null, sheet: 'peek', peekPx: 300, sheetBack: 'peek',
+  machine: null, following: false, playBack: false, userHour: 10.5, stopNight: false, framed: false };
 
 // ---------------------------------------------------------------- loading
 function setProgress(f, msg) {
@@ -23,9 +27,16 @@ async function fetchData() {
   return r.json();
 }
 
+async function fetchScene() {
+  const r = await fetch('data/scene.json', { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`data/scene.json: HTTP ${r.status}`);
+  return r.json();
+}
+
 async function boot() {
   let viewer = null;
   const dataP = fetchData();
+  const sceneP = fetchScene().catch((e) => { console.warn('machines and lights unavailable', e); return null; });
   try {
     const zonesP = dataP.then((d) => Object.keys(d.model.zones));
     viewer = new Viewer($('scene'), { zones: await zonesP });
@@ -33,6 +44,19 @@ async function boot() {
     console.warn('3D view unavailable', e);
   }
   const data = await dataP;
+  if (viewer) {
+    const sceneData = await sceneP;
+    try {
+      if (!sceneData) throw new Error('no scene data');
+      const haul = data.nodes.find((n) => n.id === 'haulage')?.whatIf || null;   // truck timing comes from the workbook
+      state.world = new World(viewer, sceneData, { reduced: reducedMotion.matches, mobile: viewer.mobile, haul });
+      viewer.attachWorld(state.world);
+      window.__viewer = viewer;             // handy for checking the scene from the browser console
+    } catch (e) {
+      console.warn('machines and lights unavailable', e);
+      viewer.addBasicLights();
+    }
+  }
   state.data = data;
   state.nodes = data.nodes;
   state.nodes.forEach((n) => state.byId.set(n.id, n));
@@ -49,8 +73,9 @@ async function boot() {
     }
     makePins();
     viewer.on('tap', onModelTap);
-    viewer.on('interact', hideHint);
-    viewer.on('frame', updateCompass);
+    viewer.on('machine', openMachine);
+    viewer.on('interact', () => { hideHint(); state.framed = false; });
+    viewer.on('frame', onFrame);
     viewer.on('resize', () => { layoutSheet(true); });
   } else {
     document.body.classList.add('no3d');
@@ -59,6 +84,7 @@ async function boot() {
 
   wireUI();
   const tag = readTag();
+  if (tag && /^(design|drawings?|op-?ashig)$/i.test(tag.raw)) { location.replace(`design.html${location.hash}`); return; }
   const id = resolve(state.index, tag?.raw) || 'overview';
   const fromNfc = !!tag && id !== 'overview';
   select('overview', { push: false, instant: true, quiet: true });
@@ -119,6 +145,8 @@ const ZONE_TO_NODE = { east_benches: 'dig-load', coal_seams: 'coal-seams', dragl
   nfc_pad_1: 'dig-load', nfc_pad_2: 'dragline', nfc_pad_3: 'haulage', nfc_pad_4: 'dumping' };
 
 function onModelTap(zone) {
+  if (state.machine) { closeMachine(); return; }             // a tap beside the machine closes its card
+  if (!desktop.matches && isOpen('playPanel')) return;        // phones: keep the Try-it panel while playing
   const id = ZONE_TO_NODE[zone];
   if (id && (!state.current || state.current.id !== id)) select(id);
 }
@@ -136,33 +164,60 @@ function select(id, { push = true, instant = false, quiet = false } = {}) {
   scroll.scrollTop = 0;
   document.title = n.kind === 'overview' ? 'Open Pit Project · 3D coal mine model' : `${n.title} · Open Pit Project`;
   if (push) history.pushState({ id: n.id }, '', urlFor(n.id, { review: state.review }));
+  if (state.machine) closeMachine({ relayout: false, restore: false });
+  if (!desktop.matches && isOpen('playPanel')) closePlay({ relayout: false });   // phones: the sheet needs the space
   state.sheet = 'peek';
   layoutSheet(instant);
   if (state.viewer) {
     state.viewer.setFocus(n.meshes);
     state.viewer.flyTo(n.camera, { instant });
+    state.framed = true;
   }
   refreshPinLabels();
   if (!quiet) hideHint();
+  stopHour(n);
+}
+
+// The lighting stop is shown at night. Leaving it brings back the visitor's own time of day.
+const NIGHT_H = 21.5;
+function stopHour(n) {
+  const w = state.world;
+  if (!w) return;
+  if (n.id === 'lighting') {
+    if (!state.stopNight && w.night < 0.5) { state.stopNight = true; w.setHour(NIGHT_H, { animate: true }); syncHour(NIGHT_H); }
+  } else if (state.stopNight) {
+    state.stopNight = false;
+    w.setHour(state.userHour, { animate: true });
+    syncHour(state.userHour);
+  }
 }
 
 // ---------------------------------------------------------------- sheet
+// Phones: the sheet sits at the bottom (mini / peek / full) and moves out of the way while a panel is open.
+// Wide screens: the sheet is a column on the right and the panels float on the left.
 function layoutSheet(instant = false) {
   const sheet = $('sheet');
   const v = state.viewer;
   if (desktop.matches) {
+    if (v) v.slow = false;
     sheet.style.transform = '';
     sheet.classList.remove('collapsed');
-    v?.setInsets({ right: sheet.offsetWidth + 28, bottom: 0 }, instant);
+    const right = sheet.offsetWidth + 28;
+    const left = isOpen('playPanel') && window.innerWidth - right - 354 >= 520 ? 354 : 0;   // room to spare: frame the mine beside the panel
+    v?.setInsets({ left, right, bottom: 0 }, instant);
     return;
   }
+  if (isOpen('playPanel') && isOpen('machineCard')) { $('playPanel').hidden = true; state.playBack = true; setPlayBtn(false); }
+  if (anyPanel() && state.sheet !== 'hidden') { state.sheetBack = state.sheet; state.sheet = 'hidden'; }
   const H = sheet.offsetHeight;
   const peekZone = sheet.querySelector('.peek-zone');
   const peek = Math.round(Math.min(window.innerHeight * 0.56, Math.max(170, (peekZone ? peekZone.offsetHeight : 240) + 26 + 18)));
   state.peekPx = peek;
-  const visible = state.sheet === 'full' ? H : state.sheet === 'mini' ? 86 : peek;
-  sheet.style.transform = `translateY(${H - visible}px)`;
-  v?.setInsets({ right: 0, bottom: state.sheet === 'mini' ? 86 : peek }, instant);
+  const visible = state.sheet === 'hidden' ? 0 : state.sheet === 'full' ? H : state.sheet === 'mini' ? 86 : peek;
+  if (v) v.slow = state.sheet === 'full';
+  sheet.style.transform = `translateY(${H - visible + (visible ? 0 : 40)}px)`;
+  const bottom = state.sheet === 'hidden' ? $('side').offsetHeight + 16 : state.sheet === 'mini' ? 86 : peek;
+  v?.setInsets({ left: 0, right: 0, bottom }, instant);
 }
 
 function setSheet(s) { state.sheet = s; layoutSheet(); }
@@ -215,10 +270,353 @@ function bindSheetDrag() {
   window.addEventListener('pointercancel', onUp);
 }
 
+// ---------------------------------------------------------------- panels: "Try it" and the machine card
+const isOpen = (id) => !$(id).hidden;
+const anyPanel = () => isOpen('playPanel') || isOpen('machineCard');
+
+function showPanel(id) {
+  if (!desktop.matches && !anyPanel() && state.sheet !== 'hidden') state.sheetBack = state.sheet;
+  $(id).hidden = false;
+  if (!desktop.matches) state.sheet = 'hidden';
+  layoutSheet();
+}
+
+function hidePanel(id, { relayout = true } = {}) {
+  if ($(id).hidden) return;
+  $(id).hidden = true;
+  if (!anyPanel() && state.sheet === 'hidden') state.sheet = state.sheetBack && state.sheetBack !== 'hidden' ? state.sheetBack : 'peek';
+  if (relayout) layoutSheet();
+}
+
+// ---------------------------------------------------------------- what if: time of day, trucks, speed
+// The formulas of the Dump truck selection sheet (DUMP SONGOLT L59–L65), redone for any number of trucks and speed.
+function whatIf(N, f) {
+  const H = state.world?.haul;
+  if (!H) return null;
+  const x = (k) => H[k].value;
+  const tLS = x('t_load') + x('t_spot');                       // one truck at the excavator: loading + spotting
+  const T = tLS + x('t_dump') + (x('t_loaded') + x('t_empty')) / f;
+  const bucket = x('n') * x('EKf');
+  const Q = ((N * 3600 * bucket) / T) * x('K_u');                // L63: what the trucks can carry
+  const If = N * x('truckPrice');
+  const Zh = x('q_f') * N * x('p_f') * 1.1 + (If / 60000) * 0.1 + If / (8760 * 10) + x('w_h') * N;   // L64
+  const Qex = ((x('N_ex') * 3600 * bucket) / tLS) * x('K_u');   // what the excavators can fill, from the same times
+  return {
+    N, f, T, Q, Zh, c: Zh / Q, Qex, tLS, nEx: x('N_ex'), perEx: N / x('N_ex'), need: T / tLS, kRes: x('k_res'),
+    sheetN: H.results.N, sheetNe: H.results.N_e, vLoaded: (x('L') / (x('t_loaded') / f)) * 3600, vEmpty: (x('L') / (x('t_empty') / f)) * 3600,
+    bucketM3: bucket, passes: x('n'), bucketOne: x('EKf'),
+  };
+}
+
+const num = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const kfCell = (label, value, sub) => `<div><span>${esc(label)}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+
+function hourText(h) {
+  const hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60);
+  const el = Math.sin(((h - 6) / 12) * Math.PI);                // same sun as the 3D view
+  const phase = el > 0.16 ? 'daylight' : el > -0.14 ? `${h < 12 ? 'dawn' : 'dusk'}${el < 0.01 ? ' · lights on' : ''}` : 'night · lights on';
+  return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${phase}`;
+}
+
+function fillTrack(el) {
+  const p = ((+el.value - +el.min) / (+el.max - +el.min)) * 100;
+  el.style.setProperty('--p', `${p.toFixed(1)}%`);
+}
+
+function syncHour(h) {
+  const el = $('hourIn');
+  el.value = String(h);
+  $('hourOut').textContent = hourText(h);
+}
+
+function renderWhatIf() {
+  const N = +$('fleetIn').value, f = +$('speedIn').value / 100;
+  [$('fleetIn'), $('speedIn')].forEach(fillTrack);
+  const r = whatIf(N, f);
+  if (!r) return;
+  $('fleetOut').textContent = `${N} trucks · ${r.perEx} per excavator`;
+  $('speedOut').textContent = `${Math.round(f * 100)} % · ${Math.round(r.vLoaded)} km/h loaded, ${Math.round(r.vEmpty)} empty`;
+  $('wiGrid').innerHTML = kfCell('Round trip', `${num(r.T / 60, 1)} min`, 'load to load')
+    + kfCell('Trucks can carry', `${num(r.Q)} m³/h`, 'sheet formula')
+    + kfCell('Excavators can fill', `${num(r.Qex)} m³/h`, `${r.nEx} excavators`)
+    + kfCell('Cost per m³', `₮${num(r.c)}`, `₮${num(r.Zh / 1e6, 2)} M an hour`);
+  const ratio = r.perEx / r.need;
+  let cls = 'ok', text;
+  if (ratio > 1.03) {
+    cls = 'wait';
+    text = `Trucks wait in line: ${r.perEx} per excavator, but one excavator keeps only ${num(r.need, 1)} busy. Watch the lines at the face shovels.`;
+  } else if (ratio < 0.97) {
+    cls = 'idle';
+    text = `Too few trucks: each excavator stands idle about ${Math.round((1 - ratio) * 100)} % of the time, waiting for a truck.`;
+  } else text = `Balanced: each excavator keeps its ${r.perEx} trucks busy with almost no line.`;
+  const st = $('wiStatus');
+  st.className = `wi-status ${cls}`;
+  st.textContent = text;
+}
+
+function wiNoteText() {
+  const R = state.world.routeList.find((x) => x.load !== 'coal');
+  const lapse = R ? Math.round(1 / R.k) : 15;
+  if (!state.world.haul) return `On screen the machines work about ${lapse} times faster than real life.`;
+  const r = whatIf(state.world.haul.results.N, 1);
+  return `Formulas from the Dump truck selection sheet (DUMP SONGOLT, cells L59–L65). The sheet's ${r.sheetN} trucks: ${num(r.need, 2)} trucks keep one excavator busy; with the ${Math.round((r.kRes - 1) * 100)} % reserve that is ${num(r.need * r.kRes, 2)}, rounded to ${r.sheetNe} per excavator, so a short line is planned. In the sheet's formula the cost per m³ does not change with the number of trucks, because the cost and the output both grow with every truck; trucks that wait in line add cost but carry nothing more. On screen the machines keep the sheet's loading, hauling and dumping times, about ${lapse} times faster than real life. Two of the three face shovels have a truck loop, each with a third of the fleet.`;
+}
+
+function openPlay({ focus = false, refit = true } = {}) {
+  if (!state.world) return;
+  if (!desktop.matches && state.machine) closeMachine({ relayout: false, restore: false });
+  state.playBack = false;
+  syncHour(+$('hourIn').value);
+  renderWhatIf();
+  syncPause();
+  showPanel('playPanel');
+  setPlayBtn(true);
+  hideHint();
+  if (refit) reframe();
+  if (focus) $('hourIn').focus();
+}
+
+function closePlay({ relayout = true, refit = false } = {}) {
+  state.playBack = false;
+  hidePanel('playPanel', { relayout });
+  setPlayBtn(false);
+  if (refit) reframe();
+}
+
+// wide screens: the panel took or gave back a strip on the left, so frame the stop again (unless the visitor moved the view).
+// Phones keep the distance; the view simply centres in the space above the panel.
+function reframe() {
+  if (desktop.matches && state.framed && state.current && state.viewer) state.viewer.flyTo(state.current.camera, { duration: 900 });
+}
+function setPlayBtn(on) { $('playBtn').setAttribute('aria-expanded', String(on)); }
+
+function syncPause() {
+  const w = state.world;
+  $('pauseBtn').textContent = w.reduced || w.paused ? 'Play' : 'Pause';
+}
+
+function resetPlay() {
+  const w = state.world, H = w.haul;
+  $('fleetIn').value = String(H ? H.results.N : 21);
+  $('speedIn').value = '100';
+  state.userHour = 10.5;
+  state.stopNight = false;
+  syncHour(10.5);
+  w.setHour(10.5, { animate: true });
+  w.setFleet(+$('fleetIn').value / (H ? H.N_ex.value : 3));
+  w.setSpeed(1);
+  w.reduced = reducedMotion.matches;
+  w.setPaused(false);
+  syncPause();
+  renderWhatIf();
+}
+
+function wirePanels() {
+  if (!state.world) { $('playBtn').hidden = true; return; }
+  const w = state.world, H = w.haul;
+  if (!H) for (const id of ['fleetIn', 'speedIn']) $(id).closest('.ctl').hidden = true;
+  if (!H) for (const id of ['wiGrid', 'wiStatus']) $(id).hidden = true;
+  if (H) $('fleetIn').value = String(H.results.N);
+  $('wiNote').textContent = wiNoteText();
+  $('playBtn').addEventListener('click', (e) => (isOpen('playPanel') ? closePlay({ refit: true }) : openPlay({ focus: e.detail === 0 })));
+  $('playClose').addEventListener('click', () => { closePlay({ refit: true }); $('playBtn').focus(); });
+  $('hourIn').addEventListener('input', () => {
+    const h = +$('hourIn').value;
+    state.userHour = h;
+    state.stopNight = false;                 // the visitor's own choice holds, even on the lighting stop
+    syncHour(h);
+    w.setHour(h);
+  });
+  $('fleetIn').addEventListener('input', () => { w.setFleet(+$('fleetIn').value / H.N_ex.value); renderWhatIf(); });
+  $('speedIn').addEventListener('input', () => { w.setSpeed(+$('speedIn').value / 100); renderWhatIf(); });
+  $('pauseBtn').addEventListener('click', () => {
+    if (w.reduced) { w.reduced = false; w.setPaused(false); }   // reduced motion: the machines move only when asked to
+    else w.setPaused(!w.paused);
+    syncPause();
+  });
+  $('resetBtn').addEventListener('click', resetPlay);
+  $('mcClose').addEventListener('click', () => closeMachine());
+  $('mcZoom').addEventListener('click', zoomMachine);
+  $('mcCalc').addEventListener('click', () => { const id = $('mcCalc').dataset.stop; closeMachine({ relayout: false, restore: false }); select(id); });
+  syncHour(state.userHour);
+}
+
+// ---------------------------------------------------------------- tapping a machine
+const MACHINES = {
+  truck: { title: 'Dump truck', sub: 'CAT 785C · 130 t payload · takes waste rock to the internal dump', stop: 'haulage', color: '#e5ad1c', zoom: 120 },
+  coalTruck: { title: 'Coal truck', sub: 'CAT 785C · takes coal up the central ramp to the stockpile', stop: 'central-ramp', color: '#e5ad1c', zoom: 120,
+    figs: ['Grade', 'Length', 'Drop'] },
+  shovel: { title: 'Face shovel', sub: 'CAT 6040 · 22 m³ bucket · digs the waste rock', stop: 'dig-load', color: '#df6f1f', zoom: 120,
+    figs: ['CAT 6040 output', 'Machines', 'Unit cost'] },
+  backhoe: { title: 'Backhoe excavator', sub: 'CAT 6030 · 15 m³ bucket · digs the coal', stop: 'dig-load', color: '#e5ad1c', zoom: 120,
+    figs: ['CAT 6030 output', 'Machines', 'Unit cost'] },
+  dragline: { title: 'Walking dragline', sub: 'CAT 8200 · 50 m³ bucket · strips the rock above the coal', stop: 'dragline', color: '#e3a11f', zoom: 240,
+    figs: ['Hourly output', 'Cycle time', 'Cut width', 'Unit cost'] },
+  dozer: { title: 'Bulldozer', sub: 'CAT D10 · pushes the tipped rock over the edge of the dump', stop: 'dumping', color: '#e5ad1c', zoom: 100,
+    figs: ['Dozer pushes per load', 'Trucks per hour', 'Dump front', 'Dump area per year'] },
+  drill: { title: 'Blast-hole drill', sub: 'Drills holes in the bench so it can be blasted', stop: 'dig-load', color: '#e5ad1c', zoom: 100,
+    note: 'Drilling and blasting are not in the workbook, so this machine has no numbers.' },
+  tower: { title: 'Light tower', sub: 'Mobile lamps for night work at the digging face', stop: 'lighting', color: '#f3d48a', zoom: 110,
+    figs: ['Shifts'], note: 'Light towers are not in the workbook. On screen they show how the faces are lit at night.' },
+  pole: { title: 'Light pole', sub: 'One of the 30 poles printed along the haul roads', stop: 'lighting', color: '#ffc477', zoom: 110,
+    figs: ['Poles', 'Sections', 'Spacing', 'Shifts'] },
+};
+
+function stopFigs(stopId, labels) {
+  const kf = state.byId.get(stopId)?.keyFigures || [];
+  return (labels || []).map((l) => kf.find((k) => k.label === l)).filter(Boolean).map((k) => kfCell(k.label, k.value, k.sub)).join('');
+}
+
+function openMachine(it) {
+  const w = state.world, m = MACHINES[it.kind];
+  if (!w || !m) return;
+  if (state.following) stopFollow();
+  if (!desktop.matches && isOpen('playPanel')) { $('playPanel').hidden = true; state.playBack = true; setPlayBtn(false); }
+  state.machine = it;
+  w.select(it);
+  const stop = state.byId.get(m.stop);
+  $('mcDot').style.background = m.color;
+  $('mcTitle').textContent = m.title;
+  $('mcSub').textContent = it.truck && !it.truck.route ? `${m.sub.split(' · ')[0]} · being loaded at a bench` : m.sub;
+  $('mcLabel').textContent = m.title;
+  state.labelW = 0;
+  $('mcCalc').textContent = `${stop ? stop.title : 'Details'} ›`;
+  $('mcCalc').dataset.stop = m.stop;
+  $('mcCalc').setAttribute('aria-label', `Open the ${stop ? stop.title : ''} stop`);
+  $('mcNote').hidden = !m.note;
+  $('mcNote').textContent = m.note || '';
+  setZoomBtn();
+  updateMachineCard(true);
+  showPanel('machineCard');
+  hideHint();
+  keepInView(it);
+}
+
+function closeMachine({ relayout = true, restore = true } = {}) {
+  if (!state.machine && !isOpen('machineCard')) return;
+  if (state.following) stopFollow();
+  state.machine = null;
+  state.world?.select(null);
+  $('mcLabel').hidden = true;
+  const back = restore && state.playBack && !desktop.matches;   // phones: bring back the Try-it panel it replaced
+  state.playBack = false;
+  hidePanel('machineCard', { relayout: relayout && !back });
+  if (back) openPlay({ refit: false });
+}
+
+// live part of the card: what the machine is doing and its numbers right now
+let cardFigs = '';
+function updateMachineCard(force = false) {
+  const it = state.machine, w = state.world;
+  if (!it) return;
+  const m = MACHINES[it.kind];
+  const stopped = w.reduced || w.paused;
+  const status = w.status(it) + (stopped && it.kind !== 'pole' && it.kind !== 'tower' ? ' · paused' : '');
+  if ($('mcStatus').textContent !== status) $('mcStatus').textContent = status;
+  $('machineCard').classList.toggle('paused', stopped);
+  let figs;
+  const r = whatIf(+$('fleetIn').value, +$('speedIn').value / 100);
+  if ((it.kind === 'truck' || it.kind === 'coalTruck') && r) {
+    const tk = it.truck, R = tk.route;
+    const load = kfCell('Load', `${Math.round(tk.load * r.bucketM3)} m³`, `${r.passes} buckets × ${num(r.bucketOne, 1)} m³`);
+    if (it.kind === 'coalTruck') figs = load + stopFigs(m.stop, m.figs);
+    else if (!R) figs = load + kfCell('Round trip', `${num(r.T / 60, 1)} min`, 'on the haul road') + kfCell('Fleet', `${r.N} trucks`, `${r.perEx} per excavator`);
+    else {
+      const loaded = tk.state === 'haul';
+      const kmh = tk.state === 'haul' || tk.state === 'ret' ? (tk.v / R.v0) * (loaded ? r.vLoaded / r.f : r.vEmpty / r.f) : 0;
+      const onLoop = w.trucks.filter((t) => t.route === R).length;
+      figs = kfCell('Speed', `${Math.round(kmh)} km/h`, loaded ? 'loaded' : tk.state === 'ret' ? 'empty' : 'stopped')
+        + load + kfCell('Round trip', `${num(r.T / 60, 1)} min`, 'sheet times, this speed')
+        + kfCell('On this loop', `${onLoop} trucks`, `one excavator keeps ${num(r.need, 1)} busy`);
+    }
+  } else if ((it.kind === 'shovel' || it.kind === 'backhoe') && it.shovel.route) {
+    const R = it.shovel.route;
+    const line = w.trucks.filter((t) => t.route === R && t.state === 'ret' && t.v < 0.5 && t.x > R.len - R.gap * 30).length;
+    figs = kfCell('Trucks in line', String(line), R.loading ? 'one more is being loaded' : 'none at the bucket') + stopFigs(m.stop, m.figs);
+  } else figs = stopFigs(m.stop, m.figs);
+  if (force || figs !== cardFigs) { $('mcFigs').innerHTML = figs; cardFigs = figs; }
+  $('mcFigs').hidden = !figs;
+}
+
+// a machine tapped near the edge, or under a panel, glides to the middle of the free part of the screen
+function keepInView(it) {
+  const v = state.viewer;
+  const p = it.pos(new Vector3());
+  const s = p.clone().project(v.camera);
+  const c = v.canvas.getBoundingClientRect();
+  const dx = ((v.insetTarget.right - v.inset.right) - (v.insetTarget.left - v.inset.left)) / 2;   // where it ends up once the panels settle
+  const dy = (v.insetTarget.bottom - v.inset.bottom) / 2;
+  const x = c.left + ((s.x + 1) / 2) * c.width - dx, y = c.top + ((1 - s.y) / 2) * c.height - dy;
+  const covers = ['machineCard', 'playPanel', 'sheet'].map((id) => $(id)).filter((el) => !el.hidden && el.offsetParent)
+    .map((el) => el.getBoundingClientRect()).filter((b) => b.width && b.height && b.top < window.innerHeight - 2);
+  const pad = 26;
+  const hidden = s.z > 1 || x < c.left + pad || x > c.right - pad || y < c.top + 64 || y > c.bottom - pad
+    || covers.some((b) => x > b.left - pad && x < b.right + pad && y > b.top - pad && y < b.bottom + pad);
+  if (!hidden) return;
+  const dir = v.camera.position.clone().sub(v.controls.target);
+  v.flyTo({ target: p.toArray(), dir: dir.clone().normalize().toArray(), dist: dir.length() }, { duration: 900 });
+  state.framed = false;
+}
+
+function zoomMachine() {
+  const it = state.machine, v = state.viewer;
+  if (!it) return;
+  const moving = !!(it.truck && it.truck.route);
+  if (moving && state.following) { stopFollow(); return; }
+  const p = it.pos(new Vector3());
+  const dir = v.camera.position.clone().sub(v.controls.target).normalize();
+  const flat = Math.hypot(dir.x, dir.z) || 1;
+  const el = Math.min(55, Math.max(25, (Math.asin(Math.max(-1, Math.min(1, dir.y))) * 180) / Math.PI)) * (Math.PI / 180);   // look down 25–55°
+  dir.set((dir.x / flat) * Math.cos(el), Math.sin(el), (dir.z / flat) * Math.cos(el));
+  v.flyTo({ target: p.toArray(), dir: dir.toArray(), radius: MACHINES[it.kind].zoom }, { duration: 1100 });
+  state.framed = false;
+  if (moving) {
+    state.following = true;
+    const tk = it.truck;
+    v.follow((o) => (state.world.trucks.includes(tk) ? it.pos(o) : null));
+  }
+  setZoomBtn();
+}
+
+function stopFollow() { state.following = false; state.viewer?.follow(null); setZoomBtn(); }
+
+function setZoomBtn() {
+  const it = state.machine, b = $('mcZoom');
+  const moving = !!(it && it.truck && it.truck.route);
+  b.textContent = moving ? (state.following ? 'Stop following' : 'Follow') : 'Zoom in';
+}
+
+// every drawn frame: compass, the label over the tapped machine and its card
+const _lp = new Vector3();
+let cardAt = 0;
+function onFrame(camera) {
+  updateCompass();
+  const it = state.machine;
+  if (!it) return;
+  if (!state.world.selected) { closeMachine(); return; }           // the truck left when the fleet got smaller
+  if (state.following && !state.viewer.followFn) stopFollow();
+  const v = state.viewer, el = $('mcLabel');
+  it.pos(_lp).project(camera);
+  const w = v.canvas.clientWidth, h = v.canvas.clientHeight;
+  let x = ((_lp.x + 1) / 2) * w;
+  const y = ((1 - _lp.y) / 2) * h;
+  const off = _lp.z > 1 || x < 0 || x > w || y < 0 || y > h;
+  el.hidden = off;
+  if (!off) {
+    if (!state.labelW) state.labelW = el.offsetWidth;
+    const half = state.labelW / 2 + 6;
+    x = Math.min(w - half, Math.max(half, x));               // keep the whole name tag on screen
+    el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, calc(-100% - 16px))`;
+  }
+  const now = performance.now();
+  if (now - cardAt > 250) { cardAt = now; updateMachineCard(); }
+}
+
 // ---------------------------------------------------------------- UI wiring
 function wireUI() {
   $('brand').addEventListener('click', () => select('overview'));
   $('stopsBtn').addEventListener('click', openStops);
+  wirePanels();
   $('stopsClose').addEventListener('click', closeStops);
   $('stopsMenu').addEventListener('click', (e) => { if (e.target === $('stopsMenu')) closeStops(); });
   document.addEventListener('click', (e) => {
@@ -238,10 +636,15 @@ function wireUI() {
     if (id && id !== state.current?.id) select(id, { push: false });
   });
   document.addEventListener('keydown', (e) => {
-    if (e.target.closest('input, textarea')) return;
-    if (e.key === 'Escape') { if (!$('stopsMenu').hidden) closeStops(); else select('overview'); }
+    if (e.target.closest('textarea, input:not([type="range"])')) return;
+    if (e.key === 'Escape') {
+      if (!$('stopsMenu').hidden) closeStops();
+      else if (state.machine) closeMachine();
+      else if (isOpen('playPanel')) { closePlay({ refit: true }); $('playBtn').focus(); }
+      else select('overview');
+    }
     if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-      if (!state.current || state.current.kind === 'overview') return;
+      if (!state.current || state.current.kind === 'overview' || e.target.closest('input, .side')) return;
       const btn = document.querySelector(`.nav-row button${e.key === 'ArrowRight' ? '.next' : ':not(.next)'}`);
       if (btn) select(btn.dataset.go);
     }
@@ -256,7 +659,8 @@ function openStops() {
   const nfc = state.nodes.filter((n) => n.kind === 'nfc');
   const other = state.nodes.filter((n) => n.kind === 'stop');
   $('stopsList').innerHTML = `<p class="stops-sub">NFC tags on the rail</p>${stopCardsHTML(nfc)}<p class="stops-sub">More stops</p>${stopCardsHTML(other)}
-    <p class="stops-sub">Whole mine</p><div class="stop-cards"><button class="stop-card" type="button" data-go="overview"><span class="n">⌂</span><span><b>Overview</b><small>Mine plan, annual volumes and total cost</small></span><span class="go">›</span></button></div>`;
+    <p class="stops-sub">Whole mine</p><div class="stop-cards"><button class="stop-card" type="button" data-go="overview"><span class="n">⌂</span><span><b>Overview</b><small>Mine plan, annual volumes and total cost</small></span><span class="go">›</span></button>
+    <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>Mine design in 3D</b><small>The six sheets of the design drawing, rebuilt in 3D</small></span><span class="go">›</span></a></div>`;
   $('stopsMenu').hidden = false;
   $('stopsClose').focus();
 }

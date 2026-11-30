@@ -75,6 +75,30 @@ function reviewHTML(n) {
     <p class="foot">Visible because the address has review=1. Visitors who scan the tags do not see this section.</p></section>`;
 }
 
+// What the screen adds on top of the printed model
+const SCREEN_NOTE = {
+  overview: 'On screen, trucks, excavators, the dragline and dozers work on the printed roads and benches. They are drawn about twice their real size so you can see them. Tap a machine to see what it is doing. Try it, at the top, changes the time of day, the number of trucks and their speed.',
+  haulage: 'On screen the trucks keep the workbook\'s loading, hauling and dumping times, only faster. Open Try it at the top to change the number of trucks or their speed: the trip time, output and cost are worked out again with the sheet\'s formulas, and the lines at the excavators grow or disappear.',
+  lighting: 'This stop shows the model at night: the pole lamps, the glowing wire between the poles, the light towers and the LED strips under the truck lanes are lit. Try it, at the top, sets any time of day.',
+};
+
+// Sheets of the design drawing (op ashig.dwg) that belong to each stop; design.html walks through them in 3D
+const DESIGN = {
+  overview: [['', 'Mine design in 3D', 'Six sheets of the design drawing, rebuilt in 3D', 'face']],
+  'dig-load': [['face', 'Digging and loading face', 'Sheet 1:500 · CAT 6040 and CAT 785C']],
+  dragline: [['dragline', 'Dragline stripping with re-handling', 'Sheet 1:1000 · CAT 8200 on its pad']],
+  haulage: [['lanes', 'Haul road: lanes and width', 'Sheet 1:200 · three lanes, 31.5 m'], ['sight', 'Seeing danger over a crest', 'Sheet 1:500 · 140 m sight distance']],
+  dumping: [['dump', 'Dumping on the internal dump', 'Sheet 1:1000 · trucks back up to the bund']],
+  'road-upkeep': [['grader', 'Motor grader work pattern', 'Sheet 1:500 · passes on a 40.1 m road']],
+};
+export function designHTML(id) {
+  const list = DESIGN[id];
+  if (!list) return '';
+  return `<section class="section"><h2>${id === 'overview' ? 'Design drawings' : 'Design drawing'}</h2><div class="design-cards">${list.map(([ch, title, sub, img]) => `
+    <a class="design-card" href="design.html${ch ? `#${ch}` : ''}"><img src="img/design/${img || ch}.jpg" alt="" width="240" height="150" loading="lazy">
+      <span><b>${esc(title)}</b><small>${esc(sub)}</small><em>Walk through it in 3D ›</em></span></a>`).join('')}</div></section>`;
+}
+
 export function nodeHTML(n, ctx) {
   const { prev, next, nodes, review } = ctx;
   const team = n.teamContext ? `<section class="section"><h2>From the team's presentation</h2><div class="quote"><ul>${n.teamContext.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)} · translated from Mongolian</div></div></section>` : '';
@@ -99,7 +123,8 @@ export function nodeHTML(n, ctx) {
   ${stops}
   <section class="section"><h2>What it is</h2><p>${esc(n.summary)}</p></section>
   <section class="section"><h2>How it works</h2><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
-  <section class="section"><h2>On the model</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}</p></div></section>
+  <section class="section"><h2>On the model</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}${SCREEN_NOTE[n.id] ? `<span class="screen-note">${SCREEN_NOTE[n.id]}</span>` : ''}</p></div></section>
+  ${designHTML(n.id)}
   ${team}${figs}${groupsHTML(n)}${review ? reviewHTML(n) : ''}${facts}
   ${n.sources?.length ? `<section class="section"><h2>Sources</h2><ul class="sources">${n.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
   ${nav}

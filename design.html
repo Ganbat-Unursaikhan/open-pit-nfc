@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mine design in 3D · Open Pit Project</title>
+<meta name="description" content="The six sheets of the team's mine design drawing (op ashig.dwg), each rebuilt in 3D. Scroll through digging and loading, dragline stripping, haul roads, sight distance, dumping and road grading.">
+<meta name="theme-color" content="#1b232b">
+<meta property="og:title" content="Mine design in 3D · Open Pit Project">
+<meta property="og:description" content="Six design sheets of the Open Pit Project, rebuilt in 3D. Scroll to walk through them.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ganbat-unursaikhan.github.io/open-pit-nfc/design.html">
+<meta property="og:image" content="https://ganbat-unursaikhan.github.io/open-pit-nfc/img/design-card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="data/design.json" as="fetch" type="application/json" crossorigin>
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="app/design.css">
+</head>
+<body class="design">
+<canvas id="scene3d" aria-hidden="true"></canvas>
+
+<header class="dtop">
+  <a class="brand" href="./" aria-label="Back to the 3D model">
+    <svg viewBox="0 0 32 32" aria-hidden="true" class="brand-mark"><path d="M3 9h26l-4 5H7z" fill="#c0a47a"/><path d="M7 14h18l-3 4H10z" fill="#1c1d21"/><path d="M10 18h12l-2.5 4h-7z" fill="#8b785f"/><path d="M12.5 22h7l-1.5 2.5h-4z" fill="#1c1d21"/></svg>
+    <span><strong>Open Pit Project</strong><small>Mine design in 3D</small></span>
+  </a>
+  <nav class="dots" aria-label="Sheets">
+    <a href="#face" title="Digging and loading face">1</a><a href="#dragline" title="Dragline stripping">2</a><a href="#lanes" title="Haul road lanes">3</a><a href="#sight" title="Seeing over a crest">4</a><a href="#dump" title="Dumping">5</a><a href="#grader" title="Grader passes">6</a>
+  </nav>
+  <a class="icon-btn back-btn" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>3D model</span></a>
+</header>
+
+<main class="story">
+  <section class="step intro" data-ch="face" data-step="0">
+    <div class="card">
+      <p class="kicker">op ashig.dwg · 6 sheets</p>
+      <h1>The mine design, sheet by sheet</h1>
+      <p>The team's AutoCAD drawing holds six design sheets: how the shovel loads trucks at the face, how the dragline casts the waste, how wide the haul road is, how far a driver must see over a crest, how the dump is tipped and how the grader keeps the road smooth.</p>
+      <p>Each sheet is rebuilt here in 3D from its own lines: the section stands in front of the model and the plan lies on the ground. <b>Scroll to walk through them.</b></p>
+      <p class="credit">Drawings: Open Pit Mining Method · Department of Mining Technology, School of Geology and Mining, MUST.</p>
+      <p class="scroll-hint" aria-hidden="true">Scroll ↓</p>
+    </div>
+  </section>
+
+  <!-- 1 ---------------------------------------------------------------- -->
+  <section class="chapter" data-ch="face" id="face">
+    <div class="step" data-ch="face" data-step="0"><div class="card">
+      <p class="kicker"><span class="num">1</span>NFC tag 1 · sheet 1:500</p>
+      <h2>Digging and loading face</h2>
+      <p class="mn">Ухаж ачих ажлын паспорт</p>
+      <p>A face passport fixes how one excavator and its trucks work a bench. Section A-A, standing in front of the model, cuts through the CAT 6040 face shovel and a CAT 785C truck.</p>
+      <div class="kf"><div><span>Bench height</span><b>10 m</b></div><div><span>Cut width</span><b>25 m</b></div><div><span>Bench slope</span><b>60–70°</b></div><div><span>Safety bund</span><b>1.8 m</b><small>4 m wide</small></div></div>
+      <button class="sheet-btn" type="button" data-sheet="design/sheets/face.svg" data-title="Digging and loading face · 1:500">Open the drawing</button>
+    </div></div>
+    <div class="step" data-ch="face" data-step="1"><div class="card">
+      <h3>From above: the plan</h3>
+      <p>The plan, now lying on the ground. The shovel digs the blasted rock (orange) in the curved face. Truck <b>1</b> waits, turns on a 16 m radius to <b>2</b>, backs into the loading place <b>3</b> beside the shovel and leaves loaded as <b>4</b>.</p>
+    </div></div>
+    <div class="step" data-ch="face" data-step="2"><div class="card">
+      <h3>In 3D</h3>
+      <p>The shovel reaches 15.1 m to dig and 12 m high, swings about 100° and dumps 10.15 m out, 6.8 m up, into the truck body. Four passes fill a truck. The passport keeps 3 m between the back of the shovel and the bench toe, and 4 m between truck and shovel.</p>
+      <div class="kf"><div><span>Digging radius</span><b>15.1 m</b></div><div><span>Dumping radius</span><b>10.15 m</b></div><div><span>Truck turning radius</span><b>16 m</b></div><div><span>Working area</span><b>100 m</b></div></div>
+    </div></div>
+    <div class="step" data-ch="face" data-step="3"><div class="card">
+      <h3>CAT 6040 and good loading</h3>
+      <p>The sheet's table of the CAT 6040: a 22 m³ bucket, a 43 s cycle, 1,330 kW and 397 t. The two small drawings beside it show <b>correct loading</b>: the rock spread evenly in the body, not heaped at one end or to one side.</p>
+      <div class="kf"><div><span>Bucket</span><b>22 m³</b></div><div><span>Cycle</span><b>43 s</b></div><div><span>Engine</span><b>1,330 kW</b></div><div><span>Mass</span><b>397 t</b></div></div>
+      <a class="calc-link" href="./?tag=dig-load">Digging and loading calculations ›</a>
+    </div></div>
+  </section>
+
+  <!-- 2 ---------------------------------------------------------------- -->
+  <section class="chapter" data-ch="dragline" id="dragline">
+    <div class="step" data-ch="dragline" data-step="0"><div class="card">
+      <p class="kicker"><span class="num">2</span>NFC tag 2 · sheet 1:1000</p>
+      <h2>Dragline stripping with re-handling</h2>
+      <p class="mn">Дахин шидэлтэй схем</p>
+      <p>Section A-A: the CAT 8200 walking dragline stands on a pad between the cut (left) and the spoil (right). The black band is the coal seam on the pit floor; the waste above it is stripped in 40 m wide cuts.</p>
+      <div class="kf"><div><span>Pad above the floor</span><b>33.9 m</b></div><div><span>Cut width</span><b>40 m</b></div><div><span>Cut wall</span><b>66°</b></div><div><span>Spoil slope</span><b>36°</b></div></div>
+      <button class="sheet-btn" type="button" data-sheet="design/sheets/dragline.svg" data-title="Dragline stripping with re-handling · 1:1000">Open the drawing</button>
+    </div></div>
+    <div class="step" data-ch="dragline" data-step="1"><div class="card">
+      <h3>In 3D</h3>
+      <p>The section, drawn out along the strip. The bucket reaches 87.5 m to dig and 86.8 m the other way to the top of the spoil, which rises at 36° to 72.5 m above the floor — 38.6 m above the dragline itself.</p>
+      <div class="kf"><div><span>Reach to the cut</span><b>87.5 m</b></div><div><span>Reach to the spoil</span><b>86.8 m</b></div><div><span>Spoil height</span><b>72.5 m</b></div><div><span>Dump height</span><b>38.6 m</b><small>above the pad</small></div></div>
+    </div></div>
+    <div class="step" data-ch="dragline" data-step="2"><div class="card">
+      <h3>Why "re-handling"</h3>
+      <p>One cast cannot always put the waste far enough from the coal. Part of it is dug a second time from the pad and cast again, so the spoil grows in diagonal layers; the sheet draws them one behind the other.</p>
+      <a class="calc-link" href="./?tag=dragline">Dragline calculations ›</a>
+    </div></div>
+  </section>
+
+  <!-- 3 ---------------------------------------------------------------- -->
+  <section class="chapter" data-ch="lanes" id="lanes">
+    <div class="step" data-ch="lanes" data-step="0"><div class="card">
+      <p class="kicker"><span class="num">3</span>NFC tag 3 · sheet 1:200</p>
+      <h2>Haul road: lanes and width</h2>
+      <p class="mn">Хөдөлгөөний зурвасын тоо болон замын өргөн</p>
+      <p>Section A-A: three lanes for CAT 777E trucks. Each lane is a truck's width, 6.1 m, with 3.3 m of clear space beside and between them. A ditch and a safety bund stand on the outer edge; the bench wall rises on the other side.</p>
+      <div class="kf"><div><span>Road width</span><b>31.5 m</b></div><div><span>Lane</span><b>6.1 m</b></div><div><span>Clear space</span><b>3.3 m</b></div><div><span>Crossfall</span><b>1.6°</b><small>to the ditch</small></div></div>
+      <button class="sheet-btn" type="button" data-sheet="design/sheets/lanes.svg" data-title="Haul road lanes and width · 1:200">Open the drawing</button>
+    </div></div>
+    <div class="step" data-ch="lanes" data-step="1"><div class="card">
+      <h3>From above</h3>
+      <p>On the plan the arrows show two lanes running one way and one the other; the dashed lines are the lane centres.</p>
+    </div></div>
+    <div class="step" data-ch="lanes" data-step="2"><div class="card">
+      <h3>In 3D</h3>
+      <p>The same road with trucks at full size: 3 × 6.1 m of trucks and 4 × 3.3 m of clear space make the 31.5 m.</p>
+      <a class="calc-link" href="./?tag=haulage">Haulage calculations ›</a>
+    </div></div>
+  </section>
+
+  <!-- 4 ---------------------------------------------------------------- -->
+  <section class="chapter" data-ch="sight" id="sight">
+    <div class="step" data-ch="sight" data-step="0"><div class="card">
+      <p class="kicker"><span class="num">4</span>Haul road · sheet 1:500</p>
+      <h2>Seeing danger over a crest</h2>
+      <p class="mn">Замын план дээрх аюулыг харах зай</p>
+      <p>Two road profiles over the same crest, with 6° grades on both sides. The driver of a CAT 777E has to see a light vehicle about 140 m ahead in time to stop.</p>
+      <div class="kf"><div><span>Grades</span><b>6°</b></div><div><span>Sight distance</span><b>140 m</b></div><div><span>Short curve</span><b>11.2 m</b><small>radius 54.6 m</small></div><div><span>Long curve</span><b>85 m</b></div></div>
+      <button class="sheet-btn" type="button" data-sheet="design/sheets/sight.svg" data-title="Seeing danger over a crest · 1:500">Open the drawing</button>
+    </div></div>
+    <div class="step" data-ch="sight" data-step="1"><div class="card">
+      <h3>From the driver's seat: a short crest</h3>
+      <p>Top profile: the crest is rounded over only 11.2 m. From the cab of the truck, the light vehicle 140 m ahead is hidden behind the crest; even its flag is out of sight.</p>
+    </div></div>
+    <div class="step" data-ch="sight" data-step="2"><div class="card">
+      <h3>A long vertical curve</h3>
+      <p>Bottom profile: an 85 m long curve flattens the crest. Now the driver's line of sight clears the road and the light vehicle is in view 141 m ahead.</p>
+    </div></div>
+    <div class="step" data-ch="sight" data-step="3"><div class="card">
+      <h3>From the side</h3>
+      <p>The green line is the driver's line of sight, just clearing the crest as it does on the sheet. The longer curve needs more earthwork at the crest, but it gives the driver the distance the sheet asks for.</p>
+      <a class="calc-link" href="./?tag=haulage">Haulage calculations ›</a>
+    </div></div>
+  </section>
+
+  <!-- 5 ---------------------------------------------------------------- -->
+  <section class="chapter" data-ch="dump" id="dump">
+    <div class="step" data-ch="dump" data-step="0"><div class="card">
+      <p class="kicker"><span class="num">5</span>NFC tag 4 · sheet 1:1000</p>
+      <h2>Dumping on the internal dump</h2>
+      <p class="mn">Овоолго дээр асгалтын схем</p>
+      <p>Section A-A: the slope of the dump stands 25 m high at 36°. The cyan zigzag shows the strips the dump is built up in, one after another.</p>
+      <div class="kf"><div><span>Slope height</span><b>25 m</b></div><div><span>Dump slope</span><b>36°</b></div></div>
+      <button class="sheet-btn" type="button" data-sheet="design/sheets/dump.svg" data-title="Dumping on the internal dump · 1:1000">Open the drawing</button>
+    </div></div>
+    <div class="step" data-ch="dump" data-step="1"><div class="card">
+      <h3>From above: the plan</h3>
+      <p>The crest of the dump runs along the top and down the right side, with a safety bund all along it. The dashed lines are the trucks' turning paths: they turn and back up to the bund.</p>
+    </div></div>
+    <div class="step" data-ch="dump" data-step="2"><div class="card">
+      <h3>In 3D</h3>
+      <p>A truck stops, backs up along the dashed path until its rear wheels reach the bund, tips and drives off. A bulldozer pushes the rock over the crest.</p>
+    </div></div>
+    <div class="step" data-ch="dump" data-step="3"><div class="card">
+      <h3>Why the bund</h3>
+      <p>The bund at the crest stops a reversing truck from going over the edge; the truck tips against it, never on the slope itself.</p>
+      <a class="calc-link" href="./?tag=dumping">Internal dump calculations ›</a>
+    </div></div>
+  </section>
+
+  <!-- 6 ---------------------------------------------------------------- -->
+  <section class="chapter" data-ch="grader" id="grader">
+    <div class="step" data-ch="grader" data-step="0"><div class="card">
+      <p class="kicker"><span class="num">6</span>Stop C · sheet 1:500</p>
+      <h2>Motor grader work pattern</h2>
+      <p class="mn">Автогрейдерийн ажлын схем</p>
+      <p>Section A-A: a 40.1 m wide haul road cut into the bench, the wall on one side and the crest on the other, with the motor grader on the road.</p>
+      <div class="kf"><div><span>Road width</span><b>40.1 m</b></div><div><span>Blade width</span><b>4.2 m</b><small>on the sheet</small></div></div>
+      <button class="sheet-btn" type="button" data-sheet="design/sheets/grader.svg" data-title="Motor grader work pattern · 1:500">Open the drawing</button>
+    </div></div>
+    <div class="step" data-ch="grader" data-step="1"><div class="card">
+      <h3>From above: the passes</h3>
+      <p>The grader works the road in passes: up one edge, round at the end, back down the other, each time moving in towards the centre line until the whole width is done.</p>
+    </div></div>
+    <div class="step" data-ch="grader" data-step="2"><div class="card">
+      <h3>In 3D</h3>
+      <p>The grader follows the drawn passes; the darker strip behind the blade is the road it has already graded.</p>
+      <a class="calc-link" href="./?tag=road-upkeep">Road maintenance calculations ›</a>
+    </div></div>
+  </section>
+
+  <section class="outro">
+    <div class="card">
+      <h2>All six sheets</h2>
+      <p>Open any drawing in full; pinch or scroll to zoom.</p>
+      <div class="sheet-list">
+        <button type="button" data-sheet="design/sheets/face.svg" data-title="Digging and loading face · 1:500"><span class="n">1</span>Digging and loading face</button>
+        <button type="button" data-sheet="design/sheets/dragline.svg" data-title="Dragline stripping with re-handling · 1:1000"><span class="n">2</span>Dragline stripping</button>
+        <button type="button" data-sheet="design/sheets/lanes.svg" data-title="Haul road lanes and width · 1:200"><span class="n">3</span>Haul road lanes and width</button>
+        <button type="button" data-sheet="design/sheets/sight.svg" data-title="Seeing danger over a crest · 1:500"><span class="n">4</span>Seeing danger over a crest</button>
+        <button type="button" data-sheet="design/sheets/dump.svg" data-title="Dumping on the internal dump · 1:1000"><span class="n">5</span>Dumping on the internal dump</button>
+        <button type="button" data-sheet="design/sheets/grader.svg" data-title="Motor grader work pattern · 1:500"><span class="n">6</span>Motor grader work pattern</button>
+      </div>
+      <a class="calc-link" href="./">Back to the 3D model ›</a>
+    </div>
+  </section>
+</main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vTitle" hidden>
+  <div class="v-bar">
+    <h2 id="vTitle"></h2>
+    <div class="v-btns">
+      <button class="icon-btn round" id="vOut" type="button" aria-label="Zoom out">−</button>
+      <button class="icon-btn round" id="vIn" type="button" aria-label="Zoom in">+</button>
+      <button class="icon-btn" id="vFit" type="button">Fit</button>
+      <a class="icon-btn" id="vOpen" href="#" target="_blank" rel="noopener">SVG</a>
+      <button class="icon-btn round" id="vClose" type="button" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <div class="v-stage" id="vStage"></div>
+</div>
+
+<noscript><p class="noscript">The 3D walk-through needs JavaScript. The drawings are in the <a href="design/sheets/face.svg">design/sheets</a> folder.</p></noscript>
+<script src="app/design.js" defer></script>
+</body>
+</html>

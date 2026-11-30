@@ -713,8 +713,37 @@ def haulage():
             {"label": "Haulage cost", "value": f"₮{v(H, 'E4'):,.0f}/m³", "sub": "used in the total"},
         ],
         "calculations": calcs,
+        "whatIf": haulage_what_if(),
         "sources": ["Workbook sheets 'DUMP SONGOLT' (truck selection), 'HURDD' (speeds), 'HAUAL BUTEL' (productivity) and 'HAUAL ZARDAL + ZARDAL' (cost)"],
     }
+
+
+def haulage_what_if():
+    """Inputs of the CAT 785C fleet formulas (sheet DUMP SONGOLT), so the app can redo them for other truck counts and speeds."""
+    T = TRK
+    cell = lambda c, unit, name: {"value": v(T, c), "unit": unit, "name": name, "ref": {"sheet": T, "sheetEn": SHEET_EN.get(T, T), "cell": c}}
+    w = {
+        "n": cell("L56", "", "Bucket passes per truck"), "EKf": cell("L55", "m³", "Rock in one bucket"),
+        "t_load": cell("L58", "s", "Loading"), "t_spot": cell("N24", "s", "Spotting at the excavator"), "t_dump": cell("N25", "s", "Dumping"),
+        "t_loaded": cell("N26", "s", "Travel loaded"), "t_empty": cell("N27", "s", "Travel empty"), "L": cell("D6", "km", "Haul distance"),
+        "k_res": cell("N19", "", "Reserve factor"), "N_ex": cell("J52", "", "Working excavators"), "K_u": cell("J54", "", "Time use factor"),
+        "q_f": cell("N16", "L/h", "Fuel use of one truck"), "p_f": cell("J53", "₮/L", "Diesel price"),
+        "w_h": cell("D58", "₮/h", "Driver wage incl. social insurance"),
+        "truckPrice": {"value": v(T, "L62") / v(T, "L61"), "unit": "₮", "name": "Price of one truck (fleet investment ÷ fleet)",
+                       "ref": {"sheet": T, "sheetEn": SHEET_EN.get(T, T), "cell": "L62 / L61"}},
+        "results": {"T": v(T, "L59"), "N_e": v(T, "L60"), "N": v(T, "L61"), "Q": v(T, "L63"), "Z_h": v(T, "L64"), "c": v(T, "L65")},
+    }
+    # the formulas the app uses must give the workbook's own results with the workbook's inputs
+    x = {k: (val["value"] if isinstance(val, dict) and "value" in val else None) for k, val in w.items()}
+    Tt = x["t_load"] + x["t_spot"] + x["t_dump"] + x["t_loaded"] + x["t_empty"]
+    N = round(Tt / (x["t_load"] + x["t_spot"]) * x["k_res"]) * x["N_ex"]
+    Q = N * 3600 * x["n"] * x["EKf"] / Tt * x["K_u"]
+    I_f = N * x["truckPrice"]
+    Zh = x["q_f"] * N * x["p_f"] * 1.1 + I_f / 60000 * 0.1 + I_f / (8760 * 10) + x["w_h"] * N
+    r = w["results"]
+    for name, mine, theirs in (("T", Tt, r["T"]), ("N", N, r["N"]), ("Q", Q, r["Q"]), ("Z_h", Zh, r["Z_h"]), ("c", Zh / Q, r["c"])):
+        assert abs(mine - theirs) <= 1e-6 * max(1, abs(theirs)), f"what-if {name}: {mine} vs workbook {theirs}"
+    return w
 
 # ---------------------------------------------------------------------------------------------------------------
 # NFC 4: dumping

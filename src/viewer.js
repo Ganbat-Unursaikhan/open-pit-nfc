@@ -1,11 +1,16 @@
 // 3D viewer: loads the colour-coded print model, frames stops, highlights zones and projects pins.
+// Lights, machines and day/night come from world.js (attached with attachWorld).
 import {
-  WebGLRenderer, Scene, PerspectiveCamera, HemisphereLight, DirectionalLight, MeshLambertMaterial, Color, Vector3, Vector2,
-  Raycaster, PlaneGeometry, MeshBasicMaterial, Mesh, CanvasTexture, SRGBColorSpace, Spherical, MathUtils,
+  WebGLRenderer, Scene, PerspectiveCamera, MeshStandardMaterial, Vector3, Vector2, Raycaster, SRGBColorSpace, Spherical,
+  MathUtils, ACESFilmicToneMapping, PCFSoftShadowMap, HemisphereLight, DirectionalLight, Color,
 } from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 
 const DEG = Math.PI / 180;
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
@@ -18,36 +23,47 @@ export class Viewer {
     this.meshes = [];
     this.pins = [];
     this.listeners = { tap: [], frame: [] };
-    this.inset = { right: 0, bottom: 0 };
-    this.insetTarget = { right: 0, bottom: 0 };
+    this.inset = { left: 0, right: 0, bottom: 0 };
+    this.insetTarget = { left: 0, right: 0, bottom: 0 };
+    this.followFn = null;
+    this.followLast = new Vector3();
+    this._fp = new Vector3();
+    this._fd = new Vector3();
     this.anim = null;
     this.raf = 0;
     this.activeUntil = 0;
     this.lastOcclusion = 0;
     this.loop = this.loop.bind(this);
 
-    const renderer = (this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' }));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setClearColor(0x000000, 0);
+    this.mobile = window.matchMedia('(pointer: coarse)').matches || Math.min(window.innerWidth, window.innerHeight) < 600;
+    const renderer = (this.renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.mobile ? 1.6 : 2));
     renderer.outputColorSpace = SRGBColorSpace;
+    renderer.toneMapping = ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = PCFSoftShadowMap;
 
     this.scene = new Scene();
     this.camera = new PerspectiveCamera(34, 1, 20, 30000);
     this.camera.position.set(0, 2600, 3300);
 
-    const hemi = new HemisphereLight(0xfff8ec, 0x8f7f66, 2.1);
-    const sun = new DirectionalLight(0xffffff, 2.3);
-    sun.position.set(-1600, 2600, 1900);
-    const fill = new DirectionalLight(0xdfe8ff, 0.55);
-    fill.position.set(1800, 900, -1500);
-    this.scene.add(hemi, sun, fill);
-
-    this.matBase = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
-    this.matFocus = new MeshLambertMaterial({ vertexColors: true, flatShading: true });
+    // the print's colours, lit like the presentation model (lights are added by world.js)
+    this.matBase = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, metalness: 0 });
+    this.matFocus = new MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.93, metalness: 0 });
     this.dim = { value: 1, target: 1 };
     this.glow = { value: 1, target: 1 };
 
-    this.addShadow();
+    this.composer = new EffectComposer(renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new Vector2(256, 256), 0.1, 0.3, 0.95);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+    this.useBloom = false;
+    this.world = null;
+    this.slow = false;
+    this.lastNow = 0;
+    this.lastRender = 0;
 
     const controls = (this.controls = new OrbitControls(this.camera, canvas));
     controls.enableDamping = true;
@@ -73,22 +89,16 @@ export class Viewer {
   on(evt, fn) { (this.listeners[evt] ||= []).push(fn); }
   emit(evt, ...a) { (this.listeners[evt] || []).forEach((f) => f(...a)); }
 
-  addShadow() {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    const grd = g.createRadialGradient(64, 64, 8, 64, 64, 64);
-    grd.addColorStop(0, 'rgba(60,45,25,0.36)');
-    grd.addColorStop(0.55, 'rgba(60,45,25,0.16)');
-    grd.addColorStop(1, 'rgba(60,45,25,0)');
-    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
-    const tex = new CanvasTexture(c);
-    tex.colorSpace = SRGBColorSpace;
-    const m = new Mesh(new PlaneGeometry(4300, 3300), new MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.y = -182;
-    m.renderOrder = -1;
-    this.scene.add(m);
+  attachWorld(world) { this.world = world; this.requestRender(); }
+
+  // Fallback when the machines and lights (world.js) cannot be set up: plain daylight so the model still shows.
+  addBasicLights() {
+    const hemi = new HemisphereLight(0xe1ebf5, 0x5d4e3d, 1.4);
+    const sun = new DirectionalLight(0xfff1dc, 2.6);
+    sun.position.set(1500, 2600, 1400);
+    this.scene.add(hemi, sun);
+    this.scene.background = new Color(0x26313b);
+    this.requestRender();
   }
 
   async load(url, onProgress) {
@@ -101,6 +111,7 @@ export class Viewer {
       if (!o.isMesh) return;
       o.material = this.matBase;
       o.frustumCulled = true;
+      o.castShadow = o.receiveShadow = true;
       const z = zoneOf(o) || 'other';
       o.userData.zone = z;
       if (!this.zoneMeshes.has(z)) this.zoneMeshes.set(z, []);
@@ -156,7 +167,7 @@ export class Viewer {
   setFocus(names) {
     const focus = new Set(names || []);
     for (const m of this.meshes) m.material = focus.has(m.userData.zone) ? this.matFocus : this.matBase;
-    this.dim.target = focus.size ? 0.52 : 1;     // the rest of the mine fades back
+    this.dim.target = focus.size ? 0.6 : 1;      // the rest of the mine fades back
     this.glow.target = focus.size ? 1.1 : 1;     // the stop's own zones keep their true colours, slightly lifted
     this.requestRender();
   }
@@ -164,9 +175,10 @@ export class Viewer {
   // Pins: [{id, el, pos: Vector3}]
   setPins(pins) { this.pins = pins; this.lastOcclusion = 0; this.requestRender(); }
 
-  setInsets({ right = 0, bottom = 0 }, instant = false) {
-    this.insetTarget = { right, bottom };
-    if (instant) this.inset = { right, bottom };
+  // Parts of the screen covered by panels (px). The model is framed in the rest.
+  setInsets({ left = 0, right = 0, bottom = 0 }, instant = false) {
+    this.insetTarget = { left, right, bottom };
+    if (instant) this.inset = { left, right, bottom };
     this.applyViewOffset();
     this.requestRender();
   }
@@ -174,13 +186,13 @@ export class Viewer {
   applyViewOffset() {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
     if (!w || !h) return;
-    this.camera.setViewOffset(w, h, this.inset.right / 2, this.inset.bottom / 2, w, h);
+    this.camera.setViewOffset(w, h, (this.inset.right - this.inset.left) / 2, this.inset.bottom / 2, w, h);
   }
 
   // Distance that fits a sphere of `radius` into the part of the screen not covered by the panel.
   fitDistance(radius) {
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight;
-    const vw = Math.max(120, w - this.insetTarget.right), vh = Math.max(120, h - this.insetTarget.bottom);
+    const vw = Math.max(120, w - this.insetTarget.right - this.insetTarget.left), vh = Math.max(120, h - this.insetTarget.bottom);
     const t = Math.tan((this.camera.fov * DEG) / 2);
     const fovV = 2 * Math.atan(t * (vh / h));
     const fovH = 2 * Math.atan(t * (w / h) * (vw / w));
@@ -191,7 +203,7 @@ export class Viewer {
   viewFor(view) {
     const target = new Vector3().fromArray(view.target);
     const dir = new Vector3().fromArray(view.dir).normalize();
-    const dist = this.fitDistance(view.radius);
+    const dist = view.dist ?? this.fitDistance(view.radius);   // dist: keep a given distance instead of fitting a radius
     return { target, pos: target.clone().addScaledVector(dir, dist) };
   }
 
@@ -219,7 +231,27 @@ export class Viewer {
 
   cancelFly() { this.anim = null; }
 
-  step(now) {
+  // Keep a moving machine in view: fn(out) writes its position (or returns null when it is gone);
+  // the camera and its target move with it, so the visitor can still turn and zoom around it.
+  follow(fn) {
+    this.followFn = fn || null;
+    if (fn && !fn(this.followLast)) this.followFn = null;
+    this.requestRender();
+  }
+
+  stepFollow() {
+    if (!this.followFn) return;
+    const p = this.followFn(this._fp);
+    if (!p) { this.followFn = null; return; }
+    this._fd.subVectors(p, this.followLast);
+    this.followLast.copy(p);
+    if (this._fd.lengthSq() === 0) return;
+    if (this.anim) this.anim.t1.add(this._fd);        // still flying in: aim at where the machine is now
+    else { this.controls.target.add(this._fd); this.camera.position.add(this._fd); }
+  }
+
+  // raw: seconds since the last frame (up to 0.25), so fades and panel slides take the same time at any frame rate
+  step(now, raw = 1 / 60) {
     let busy = false;
     if (this.anim) {
       const a = this.anim;
@@ -233,14 +265,15 @@ export class Viewer {
       if (k >= 1) this.anim = null;
       busy = true;
     }
+    const fade = 1 - Math.exp(-raw * 9), slide = 1 - Math.exp(-raw * 13);
     const lerpTo = (o, rate) => { const d = o.target - o.value; if (Math.abs(d) < 1e-3) { o.value = o.target; return false; } o.value += d * rate; return true; };
-    if (lerpTo(this.dim, 0.14)) busy = true;
-    if (lerpTo(this.glow, 0.14)) busy = true;
+    if (lerpTo(this.dim, fade)) busy = true;
+    if (lerpTo(this.glow, fade)) busy = true;
     this.matBase.color.setScalar(this.dim.value);
     this.matFocus.color.setScalar(this.glow.value);
-    for (const key of ['right', 'bottom']) {
+    for (const key of ['left', 'right', 'bottom']) {
       const d = this.insetTarget[key] - this.inset[key];
-      if (Math.abs(d) > 0.5) { this.inset[key] += d * 0.2; busy = true; } else this.inset[key] = this.insetTarget[key];
+      if (Math.abs(d) > 0.5) { this.inset[key] += d * slide; busy = true; } else this.inset[key] = this.insetTarget[key];
     }
     this.applyViewOffset();
     return busy;
@@ -250,12 +283,31 @@ export class Viewer {
 
   loop(now) {
     this.raf = 0;
-    let busy = this.step(now);
+    const raw = this.lastNow ? Math.min(0.25, Math.max(0, (now - this.lastNow) / 1000)) : 0;
+    const dt = Math.min(0.05, raw);          // the machines advance in small steps; slow frames just slow them down
+    this.lastNow = now;
+    const live = this.world ? this.world.step(dt, raw) : false;   // machines first, so a followed truck and the camera move together
+    this.stepFollow();
+    let busy = this.step(now, raw || 1 / 60);
     if (!this.anim && this.controls.update()) busy = true;
-    this.renderer.render(this.scene, this.camera);
+    // while the details sheet covers most of a phone screen, draw the moving machines less often
+    if (live && !busy && this.slow && now - this.lastRender < 66) { this.requestRender(); return; }
+    this.lastRender = now;
+    if (this.scene.fog) {                    // keep the model clear at any zoom; only the far table fades out
+      const d = this.camera.position.distanceTo(this.controls.target);
+      this.scene.fog.near = d + 2200; this.scene.fog.far = d + 8000;
+    }
+    if (this.mobile && live && !busy) {      // phones: refresh the machines' shadows on every third frame
+      this.renderer.shadowMap.autoUpdate = false;
+      this.frameNo = (this.frameNo || 0) + 1;
+      this.renderer.shadowMap.needsUpdate = this.frameNo % 3 === 0;
+    } else this.renderer.shadowMap.autoUpdate = true;
+    if (this.useBloom) this.composer.render();
+    else this.renderer.render(this.scene, this.camera);
     this.updatePins(now, busy);
     this.emit('frame', this.camera);
-    if (busy || now < this.activeUntil) this.requestRender();
+    if (busy || live || now < this.activeUntil) this.requestRender();
+    else this.lastNow = 0;
   }
 
   updatePins(now, moving) {
@@ -297,22 +349,38 @@ export class Viewer {
     let down = null;
     const ray = new Raycaster();
     this.canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+    let hoverAt = 0;
+    this.canvas.addEventListener('pointermove', (e) => {        // a hand cursor over machines that can be clicked
+      if (e.pointerType !== 'mouse' || e.buttons || !this.world) return;
+      const now = performance.now();
+      if (now - hoverAt < 70) return;
+      hoverAt = now;
+      const r = this.canvas.getBoundingClientRect();
+      const it = this.world.pick(e.clientX - r.left, e.clientY - r.top, this.camera, r.width, r.height, false, 0);
+      this.canvas.style.cursor = it ? 'pointer' : '';
+    });
     this.canvas.addEventListener('pointerup', (e) => {
       if (!down) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t;
       down = null;
-      if (moved > 8 || dt > 400) return;
+      if (moved > 8 || dt > 600) return;          // a drag or a long press is not a tap
       const r = this.canvas.getBoundingClientRect();
       const ndc = new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(ndc, this.camera);
       const hit = ray.intersectObjects(this.meshes, false)[0];
-      if (hit) this.emit('tap', hit.object.userData.zone, hit.point);
+      if (this.world) {                         // machines are small: pick the nearest one on screen, unless the ground is in front of it
+        const it = this.world.pick(e.clientX - r.left, e.clientY - r.top, this.camera, r.width, r.height, e.pointerType !== 'mouse', hit ? hit.distance : 0);
+        if (it) { this.emit('machine', it); return; }
+      }
+      this.emit('tap', hit ? hit.object.userData.zone : null, hit ? hit.point : null);
     });
   }
 
   resize() {
     const w = this.canvas.clientWidth || window.innerWidth, h = this.canvas.clientHeight || window.innerHeight;
     this.renderer.setSize(w, h, false);
+    this.composer.setPixelRatio(this.renderer.getPixelRatio());
+    this.composer.setSize(w, h);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.applyViewOffset();
