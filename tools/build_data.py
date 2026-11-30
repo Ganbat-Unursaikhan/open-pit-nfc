@@ -150,7 +150,7 @@ def overview():
                 "One NFC tag per process on the front rail: hold your phone to it and that process's calculations open from the interactive website on GitHub.",
             ]},
         "keyFigures": [
-            {"label": "Coal per year", "value": f"{v(UG, 'F23')/1e6:.0f} Mt", "sub": f"{v(UG, 'E23')/1e6:.1f} Mm³"},
+            {"label": "Coal per year", "value": f"{v(UG, 'F23')/1e6:.0f} Mt", "sub": f"{v(UG, 'E23')/1e6:g} Mm³"},
             {"label": "Waste per year", "value": f"{v(UG, 'E28')/1e6:.2f} Mm³"},
             {"label": "Stripping ratio", "value": f"{v(UG, 'E31'):.2f} m³/t"},
             {"label": "Cost per tonne of coal", "value": f"₮{v(SUM, 'G13'):,.0f}"},
