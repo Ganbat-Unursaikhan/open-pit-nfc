@@ -2,7 +2,7 @@
 
 Interactive companion to the 3D-printed model of an open-pit coal mine (course "Open-pit mining technology", independent work 1 and 2). Hold a phone to one of the four NFC pads on the printed model and that pad's own page opens (`tag.html`): the process on the 3D model with its machines working, its technological schematic in 3D, then the team's calculations (tootsoo) with formulas, inputs, units and results, and links to the other three tags. The whole-mine app (`index.html`) shows every process on one model.
 
-On screen the printed mine comes to life like the team's presentation model: dump trucks drive the printed roads, excavators load them, the dragline casts spoil and dozers push at the dump crest. The printed shape itself is never changed. Machines are drawn about twice their real size so they can be seen.
+On screen the printed mine comes to life like the team's presentation model: dump trucks drive the printed roads, excavators load them, the dragline casts spoil and dozers push at the dump crest. The printed shape itself is never changed. Machines are drawn about twice their real size so they can be seen; the dragline is drawn at its real size so it fits on its printed pad.
 
 Two ways to play with it:
 

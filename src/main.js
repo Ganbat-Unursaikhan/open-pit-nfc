@@ -457,7 +457,7 @@ const MACHINES = {
     figs: ['CAT 6040 output', 'Machines', 'Unit cost'] },
   backhoe: { title: 'Backhoe excavator', sub: 'CAT 6030 · 15 m³ bucket · digs the coal', stop: 'dig-load', color: '#e5ad1c', zoom: 120,
     figs: ['CAT 6030 output', 'Machines', 'Unit cost'] },
-  dragline: { title: 'Walking dragline', sub: 'CAT 8200 · 50 m³ bucket · strips the rock above the coal', stop: 'dragline', color: '#e3a11f', zoom: 240,
+  dragline: { title: 'Walking dragline', sub: 'CAT 8200 · 50 m³ bucket · strips the rock above the coal', stop: 'dragline', color: '#e3a11f', zoom: 150,
     figs: ['Hourly output', 'Cycle time', 'Cut width', 'Unit cost'] },
   dozer: { title: 'Bulldozer', sub: 'CAT D10 · pushes the tipped rock over the edge of the dump', stop: 'dumping', color: '#e5ad1c', zoom: 100,
     figs: ['Dozer pushes per load', 'Trucks per hour', 'Dump front', 'Dump area per year'] },

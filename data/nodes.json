@@ -1,6 +1,6 @@
 {
  "schema": "open-pit-nfc/nodes@1",
- "generated": "2026-11-30",
+ "generated": "2026-12-02",
  "project": {
   "name": "Open Pit Project",
   "course": "Open-pit mining technology, independent work 1 and 2",
@@ -103,20 +103,6 @@
     {
      "label": "Cost per tonne of coal",
      "value": "₮12,515"
-    }
-   ],
-   "figures": [
-    {
-     "src": "img/team-cross-section.webp",
-     "w": 1140,
-     "h": 455,
-     "caption": "Team cross-section drawing (AutoCAD): internal dump on the left, dragline cut in the middle, working benches on the right. Section length 1,417.3 m."
-    },
-    {
-     "src": "img/team-plan.webp",
-     "w": 701,
-     "h": 550,
-     "caption": "Team plan drawing (AutoCAD) with the cross-section above it."
     }
    ],
    "facts": [
@@ -3199,8 +3185,8 @@
    ],
    "camera": {
     "target": [
-     -560,
-     -80,
+     -440,
+     -85,
      -300
     ],
     "dir": [
@@ -3208,9 +3194,9 @@
      0.86,
      0.5
     ],
-    "radius": 600
+    "radius": 500
    },
-   "summary": "A dragline is a huge crane-like machine with its bucket hung on steel ropes. It stands on the −50 m bench, drags the bucket through the 50 m thick interburden layer, swings, and dumps the rock straight into the mined-out strip. No trucks are needed, and the bottom coal seam is uncovered.",
+   "summary": "A dragline is a huge crane-like machine with its bucket hung on steel ropes. It stands on a pad 34 m above the coal floor, drags the bucket through the 50 m thick interburden layer, swings, and dumps the rock straight into the mined-out strip. No trucks are needed, and the bottom coal seam is uncovered.",
    "howItWorks": [
     "The bucket is thrown out on its ropes and dragged back toward the machine, filling with rock.",
     "The full bucket is hoisted and the machine swings about 91° to the spoil side.",
@@ -3218,16 +3204,14 @@
     "The machine swings back; about 40 % of the rock has to be thrown a second time (rehandling).",
     "When a 54 m wide strip is finished along the block, the dragline walks to the next strip."
    ],
-   "onTheModel": "The long dark trench in the middle of the pit is the dragline strip, from −50 m down to the −112 m floor. The black floor is coal seam 3. The ribbed rows on its west (front) side are the dragline's spoil. Pad 2 on the rail carries this tag.",
+   "onTheModel": "The long dark trench in the middle of the pit is the dragline strip, from −50 m down to the −112 m floor. The black floor is coal seam 3. The dragline stands on the flat-topped pad at the south end of the strip, at −78 m: 34 m above the floor, like the pad in the schematic. The ribbed rows on the strip's west (front) side are the dragline's spoil. NFC pad 2 on the rail carries this tag.",
    "teamContext": {
-    "source": "Team presentation, slide '3D model · non-transport section' and the cross-section slide",
+    "source": "Team presentation, slide '3D model · non-transport section'",
     "items": [
      "Stands and works on the interburden bench.",
      "Dig → hoist → swing → dump cycle.",
      "The overburden is thrown straight into the mined-out strip.",
-     "The exposed lower seam is loaded by an excavator.",
-     "Stripped layer 50.0 m thick, strip 40.0 m wide (cross-section drawing).",
-     "Dragline working dimensions on the drawing: 88.8 m and 87.4 m."
+     "The exposed lower seam is loaded by an excavator."
     ]
    },
    "keyFigures": [
@@ -3246,14 +3230,6 @@
     {
      "label": "Unit cost",
      "value": "₮3,307/m³"
-    }
-   ],
-   "figures": [
-    {
-     "src": "img/team-cross-section.webp",
-     "w": 1140,
-     "h": 455,
-     "caption": "Team cross-section: the dragline stands on the bench in the middle and casts the rock to the left."
     }
    ],
    "calculations": [
@@ -4702,7 +4678,7 @@
    ],
    "sources": [
     "Workbook sheet 'DRAGLINE'",
-    "Team presentation, cross-section slide"
+    "Team presentation"
    ],
    "review": [
     {
