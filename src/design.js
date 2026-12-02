@@ -41,6 +41,26 @@ function profileAt(pts, x) {         // y of a polyline profile (sorted by x) at
   }
   return pts[pts.length - 1][1];
 }
+// Widen the flat top of the pad under x = cx to cx ± half, keeping its height and the slopes of its two sides;
+// each side runs down until it meets the next line of the profile (the cut wall on the left, the spoil on the right).
+// Returns the new profile; .pad = [top, left foot x, right foot x].
+const PAD_HALF = 20;
+function widenPad(P, cx, half) {
+  const i = P.findIndex((p, k) => k > 1 && k < P.length - 3 && p[0] <= cx && P[k + 1][0] >= cx);
+  const top = (P[i][1] + P[i + 1][1]) / 2;
+  const sL = (P[i][1] - P[i - 1][1]) / (P[i][0] - P[i - 1][0]), sR = (P[i + 1][1] - P[i + 2][1]) / (P[i + 2][0] - P[i + 1][0]);
+  // where y = top - s * |x - x0| meets the line through a and b
+  const meet = (x0, s, dirn, [ax, ay], [bx, by]) => {
+    const m = (by - ay) / (bx - ax);                     // y = ay + m (x - ax);  y = top + dirn * s * (x - x0)
+    const x = (top - dirn * s * x0 - ay + m * ax) / (m - dirn * s);
+    return [x, ay + m * (x - ax)];
+  };
+  const L = [cx - half, top], R = [cx + half, top];
+  const footL = meet(L[0], sL, 1, P[i - 2], P[i - 1]), footR = meet(R[0], sR, -1, P[i + 2], P[i + 3]);
+  const out = [...P.slice(0, i - 1), footL, L, R, footR, ...P.slice(i + 3)];
+  out.pad = [top, footL[0], footR[0]];
+  return out;
+}
 const col = (hex) => { const c = new Color(hex); return [c.r, c.g, c.b]; };
 const PAL = {
   floor: col(0xd6c4a2), bench: col(0xc9b089), rock: col(0xb59872), blasted: col(0xb87c4f), road: col(0xbdb4a4), roadDark: col(0x9f978a),
@@ -509,7 +529,11 @@ const BUILD = {
   // 2. CAT 8200 dragline on its pad: section extruded 120 m along the strip
   dragline(d, tour) {
     const g = new Group();
-    const P = d.profile, F = d.section.floor, DL = d.dragline;
+    const F = d.section.floor, DL = d.dragline;
+    // The sheet's pad is only 24.5 m wide on top, while a CAT 8200 has a 19.5 m base and a 21.6 m tail-swing radius
+    // (Cat spec sheet). In 3D the pad is 40 m wide around the machine, same height and side slopes, so it stands on it.
+    const P = widenPad(d.profile, DL.center[0], PAD_HALF);
+    const [, padL, padR] = P.pad;
     const [sx0, , sx1] = d.section.box;
     const L = 120;
     const ox = (sx0 + sx1) / 2, oy = 0;
@@ -518,16 +542,16 @@ const BUILD = {
     const nextCut = (x, z) => x > 50.5 && x < 90.5 && z > 344.5 - F - 0.5;
     const c = (x, y, z) => {
       if (x < 105.4) return nextCut(x, z) ? PAL.cut : PAL.rock;
-      if (x < 125.2) return x < 108.3 ? PAL.wall : PAL.pad;
-      if (x < 160.2) return PAL.pad;
+      if (x < padL) return PAL.wall;
+      if (x < padR) return PAL.pad;
       return PAL.spoil;
     };
     const wall = (x, y, z) => {
       const e = z + F;
       if (x < 119.7 && e > 283.1 && e < 294.5) return PAL.coal;
       if (e < 283.1) return PAL.base;
-      if (x > 108.3 && x < 160.2 && e > 294.5) return PAL.pad;
-      if (x >= 160.2) return PAL.spoil;
+      if (x > padL && x < padR && e > 294.5) return PAL.pad;
+      if (x >= padR) return PAL.spoil;
       return PAL.wall;
     };
     const t = terrain({ box, res: mobile ? 1.6 : 1.1, h: (x) => h(x), c, ox, oy, base: -14, wall });
