@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NFC tag · Open Pit Project</title>
+<meta name="description" content="One NFC tag of the Open Pit Project model: the process on the 3D model, its technological schematic in 3D and the team's calculations.">
+<meta name="theme-color" content="#1b232b">
+<meta property="og:title" content="Open Pit Project · NFC tag">
+<meta property="og:description" content="The process on the 3D model, its schematic in 3D and the team's calculations. Scroll and the view follows.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://ganbat-unursaikhan.github.io/open-pit-nfc/img/social-card.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<link rel="preload" href="data/nodes.json" as="fetch" type="application/json" crossorigin>
+<link rel="preload" href="model/open-pit.glb" as="fetch" type="model/gltf-binary" crossorigin>
+<link rel="preload" href="data/scene.json" as="fetch" type="application/json" crossorigin>
+<link rel="preload" href="data/design.json" as="fetch" type="application/json" crossorigin>
+<link rel="stylesheet" href="app/app.css">
+<link rel="stylesheet" href="app/design.css">
+</head>
+<body class="design tagpage">
+<canvas id="model3d" aria-label="3D model of the open-pit coal mine" role="img"></canvas>
+<canvas id="scene3d" aria-hidden="true"></canvas>
+
+<header class="dtop">
+  <a class="brand" href="./?all=1" aria-label="The whole mine in 3D">
+    <svg viewBox="0 0 32 32" aria-hidden="true" class="brand-mark"><path d="M3 9h26l-4 5H7z" fill="#c0a47a"/><path d="M7 14h18l-3 4H10z" fill="#1c1d21"/><path d="M10 18h12l-2.5 4h-7z" fill="#8b785f"/><path d="M12.5 22h7l-1.5 2.5h-4z" fill="#1c1d21"/></svg>
+    <span><strong>Open Pit Project</strong><small id="brandSub">NFC tag</small></span>
+  </a>
+  <nav class="dots secs" id="secs" aria-label="Sections of this page"></nav>
+  <a class="icon-btn back-btn" id="wholeMine" href="./?all=1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span>Whole mine</span></a>
+</header>
+
+<main class="story" id="story">
+  <div class="step"><div class="card"><p>Loading…</p></div></div>
+</main>
+
+<div class="viewer" id="viewer" role="dialog" aria-modal="true" aria-labelledby="vTitle" hidden>
+  <div class="v-bar">
+    <h2 id="vTitle"></h2>
+    <div class="v-btns">
+      <button class="icon-btn round" id="vOut" type="button" aria-label="Zoom out">−</button>
+      <button class="icon-btn round" id="vIn" type="button" aria-label="Zoom in">+</button>
+      <button class="icon-btn" id="vFit" type="button">Fit</button>
+      <a class="icon-btn" id="vOpen" href="#" target="_blank" rel="noopener">SVG</a>
+      <button class="icon-btn round" id="vClose" type="button" aria-label="Close">✕</button>
+    </div>
+  </div>
+  <div class="v-stage" id="vStage"></div>
+</div>
+
+<noscript><p class="noscript">This page needs JavaScript. The <a href="design/sheets/face.svg">schematics</a> are also available as drawings.</p></noscript>
+<script src="app/tagpage.js" defer></script>
+</body>
+</html>

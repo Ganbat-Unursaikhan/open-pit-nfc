@@ -2,6 +2,27 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+  // Each NFC tag has its own page (tag.html). Send a tag's link there before the whole-mine app loads.
+  // ?all=1 keeps the whole-mine app (its links to a stop carry it).
+  (function () {
+    var q = new URLSearchParams(location.search);
+    if (q.get('all')) return;
+    var raw = (q.get('tag') || q.get('node') || q.get('stop') || q.get('nfc') || q.get('id') || decodeURIComponent(location.hash.replace(/^#\/?/, '')) || '').trim().toLowerCase();
+    var TAGS = {
+      'dig-load': ['1', '01', 'nfc1', 'nfc-1', 'nfc-01', 'node-01', 'tag-1', 'dig', 'loading', 'excavator'],
+      'dragline': ['2', '02', 'nfc2', 'nfc-2', 'nfc-02', 'node-02', 'tag-2', 'dl'],
+      'haulage': ['3', '03', 'nfc3', 'nfc-3', 'nfc-03', 'node-03', 'tag-3', 'truck', 'trucks', 'transport'],
+      'dumping': ['4', '04', 'nfc4', 'nfc-4', 'nfc-04', 'node-04', 'tag-4', 'dump', 'internal-dump', 'spoil']
+    };
+    for (var id in TAGS) {
+      if (raw === id || TAGS[id].indexOf(raw) >= 0) {
+        location.replace('tag.html?tag=' + id + (q.get('review') === '1' ? '&review=1' : ''));
+        return;
+      }
+    }
+  })();
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Open Pit Project · 3D coal mine model</title>
 <meta name="description" content="Interactive 3D companion to the Open Pit Project model: scan an NFC tag on the printed mine to see how each process works and the team's calculations.">

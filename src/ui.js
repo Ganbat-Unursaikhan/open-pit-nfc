@@ -16,7 +16,7 @@ export function badgeHTML(n) {
   return `<span class="badge">Overview</span>`;
 }
 
-function keyFigures(n) {
+export function keyFigures(n) {
   if (!n.keyFigures?.length) return '';
   return `<div class="kf">${n.keyFigures.map((k) => `<div><span>${esc(k.label)}</span><b>${esc(k.value)}</b>${k.sub ? `<small>${esc(k.sub)}</small>` : ''}</div>`).join('')}</div>`;
 }
@@ -50,7 +50,7 @@ function tableHTML(t) {
     ${t.note ? `<p class="tbl-note">${esc(t.note)}</p>` : ''}${refs ? `<span class="ref">${esc(refs)}</span>` : ''}</div>`;
 }
 
-function groupsHTML(n) {
+export function groupsHTML(n) {
   if (!n.calculations?.length) return '';
   const groups = n.calculations.map((g, i) => {
     const count = g.items.filter((x) => x.formula).length;
@@ -67,7 +67,7 @@ export function stopCardsHTML(nodes, { exclude } = {}) {
     </button>`).join('')}</div>`;
 }
 
-function reviewHTML(n) {
+export function reviewHTML(n) {
   if (!n.review?.length) return '';
   const label = { fix: 'Fix', check: 'Check', minor: 'Minor' };
   return `<section class="section review"><h2>Review notes · workbook audit</h2>
@@ -91,6 +91,10 @@ const DESIGN = {
   dumping: [['dump', 'Dumping on the internal dump', 'Sheet 1:1000 · trucks back up to the bund']],
   'road-upkeep': [['grader', 'Motor grader work pattern', 'Sheet 1:500 · passes on a 40.1 m road']],
 };
+// the schematics walk-through chapters of a stop, in order (the tag pages show these)
+export function designChapters(id) { return (DESIGN[id] || []).map((d) => d[0]).filter(Boolean); }
+export { SCREEN_NOTE };
+
 export function designHTML(id) {
   const list = DESIGN[id];
   if (!list) return '';

@@ -1,6 +1,6 @@
 # NFC tag links · Open Pit Project
 
-Each NFC tag opens the web app already focused on one part of the 3D model, with that process's explanation and calculations.
+Each NFC tag opens its own page: that process on the 3D model with its machines working, its technological schematic in 3D (the view follows the scroll), the team's calculations, and links to the other three tags. The links below are the same as before; the site sends them to the tag's page (`tag.html?tag=…`).
 
 **Base address:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/`
 (GitHub account `Ganbat-Unursaikhan`, repository `open-pit-nfc`. If you give the repository another name, replace `open-pit-nfc` in every link below.)

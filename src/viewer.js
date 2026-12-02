@@ -279,16 +279,25 @@ export class Viewer {
     return busy;
   }
 
-  requestRender() { if (!this.raf) this.raf = requestAnimationFrame(this.loop); }
+  requestRender() { if (!this.raf && !this.paused) this.raf = requestAnimationFrame(this.loop); }
+
+  // A page can stop the drawing while the model is out of view (the tag pages show other 3D scenes in turn)
+  pause(on) {
+    this.paused = on;
+    if (on && this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    if (!on) { this.lastNow = 0; this.requestRender(); }
+  }
 
   loop(now) {
     this.raf = 0;
+    if (this.paused) { this.lastNow = 0; return; }
     const raw = this.lastNow ? Math.min(0.25, Math.max(0, (now - this.lastNow) / 1000)) : 0;
     const dt = Math.min(0.05, raw);          // the machines advance in small steps; slow frames just slow them down
     this.lastNow = now;
     const live = this.world ? this.world.step(dt, raw) : false;   // machines first, so a followed truck and the camera move together
     this.stepFollow();
     let busy = this.step(now, raw || 1 / 60);
+    if (this.preFrame?.(raw || 1 / 60)) busy = true;   // a page that drives the camera itself (the tag pages)
     if (!this.anim && this.controls.update()) busy = true;
     // while the details sheet covers most of a phone screen, draw the moving machines less often
     if (live && !busy && this.slow && now - this.lastRender < 66) { this.requestRender(); return; }

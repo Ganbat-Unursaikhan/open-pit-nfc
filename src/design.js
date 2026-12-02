@@ -257,6 +257,14 @@ class Tour {
     return { pos: t.clone().addScaledVector(d, dist), target: t, elev };
   }
 
+  // a page with other 3D scenes (the tag pages) stops this one while it is out of view
+  pause(on) {
+    if (on === this.paused) return;
+    this.paused = on;
+    if (on) this.canvas.style.opacity = '0';
+    else { this.last = 0; this.canvas.style.opacity = ''; }
+  }
+
   // switch the scene to chapter k (its model, light, clipping); textures of far chapters are dropped
   enter(k) {
     for (const [i, ch] of this.chapters.entries()) {
@@ -321,7 +329,7 @@ class Tour {
 
   loop(now) {
     requestAnimationFrame(this.loop);
-    if (document.hidden || this.blank) { this.last = 0; return; }
+    if (document.hidden || this.blank || this.paused) { this.last = 0; return; }
     const dt = this.last ? Math.min(0.05, (now - this.last) / 1000) : 0;
     this.last = now;
     this.onFrame?.();                              // the page reads the scroll position and calls setScroll
@@ -1018,4 +1026,7 @@ async function boot() {
   document.body.classList.add('ready');
 }
 
-boot();
+export { Tour, bindViewer, lerp, clamp, sstep, reduced, mobile };
+
+// design.html runs the walk-through; the tag pages (tag.html) import the same parts and run their own
+if (!document.body.classList.contains('tagpage')) boot();

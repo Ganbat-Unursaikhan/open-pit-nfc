@@ -24,11 +24,13 @@ export function resolve(index, raw) {
   return index.get(String(raw).toLowerCase()) || null;
 }
 
-export function urlFor(id, { review = false } = {}) {
+// all: stay in the whole-mine app (an NFC tag's link on its own opens that tag's page, tag.html)
+export function urlFor(id, { review = false, all = false } = {}) {
   const u = new URL(window.location.href);
   u.hash = '';
   const q = new URLSearchParams();
   if (id && id !== 'overview') q.set('tag', id);
+  if (all && id && id !== 'overview') q.set('all', '1');
   if (review) q.set('review', '1');
   const qs = q.toString();
   u.search = qs ? `?${qs}` : '';

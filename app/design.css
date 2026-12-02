@@ -90,3 +90,28 @@ body.no3d .step { min-height: auto; padding-top: 12px; padding-bottom: 12px; }
 body.no3d .step .card { opacity: 1; transform: none; }
 body.no3d .story { padding-top: 70px; }
 body.no3d .step.intro { min-height: auto; }
+
+/* NFC tag pages (tag.html): the whole-mine model, then the tag's schematic, then the calculations */
+#model3d { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+body.model-ready #model3d { opacity: 1; }
+body.tagpage #scene3d { pointer-events: none; }
+body.no3d #model3d { display: none; }
+.dots.secs a { width: auto; padding: 0 12px; border-radius: 999px; font-size: 12.5px; font-weight: 750; }
+.card .steps { margin: 0; padding-left: 20px; }
+.card .steps li { font-size: 14px; line-height: 1.45; margin: 0 0 6px; }
+.card .note-sm { font-size: 13px !important; color: var(--muted); }
+.paper { position: relative; z-index: 12; padding: 84px 12px calc(40px + var(--safe-b)); }
+.paper-in { max-width: 760px; margin: 0 auto 16px; background: #fff; border-radius: 20px; box-shadow: var(--shadow); padding: 18px 16px 20px; }
+.paper-in .kicker { margin-bottom: 4px !important; }
+.paper-in .section:first-of-type { margin-top: 10px; }
+.paper-in .foot { font-size: 12.5px; color: var(--muted); margin: 14px 0 0; line-height: 1.45; }
+.paper-in.others h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px; font-weight: 800; }
+.paper-in .stop-card { text-decoration: none; color: var(--ink); }
+.fail { position: relative; z-index: 12; padding: 90px 20px; text-align: center; }
+@media (max-width: 599px) {
+  .dots.secs a { padding: 0 9px; font-size: 12px; }
+}
+@media (min-width: 900px) {
+  .paper { padding: 100px 28px 60px; }
+  .paper-in { padding: 24px 26px 26px; }
+}
