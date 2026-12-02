@@ -22,8 +22,8 @@ OUT = os.path.join(ROOT, "data", "scene.json")
 RES = 0.2                                         # grid cell on the print, mm (2.5 m)
 
 # Machine sizes: metres per unit of the machine models in src/world.js (same shapes as the team's presentation).
-# Machines are drawn about 2-2.5 times their real size so they can be seen on a 2.5 km model.
-K = {"truck": 22, "shovel": 26, "dozer": 26, "drill": 26, "dragline": 30, "tower": 28}
+# Machines are drawn about twice their real size so they can be seen on a 2.5 km model (the dragline: 39 m base, real 19.5 m).
+K = {"truck": 22, "shovel": 26, "dozer": 26, "drill": 26, "dragline": 24, "tower": 28}
 LANE_OB, LANE_COAL = 13.5, 9.5                   # half the distance between the two lanes of a road, m
 TRUCK_HALF_W, POLE_R = 0.28 * K["truck"], 6.3     # wheel half-width of a truck; post radius of a printed light pole
 
