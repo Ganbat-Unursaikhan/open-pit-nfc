@@ -86,6 +86,13 @@ async function boot() {
   const tag = readTag();
   if (tag && /^(design|drawings?|op-?ashig|schem(e|es|atics?)|sxem)$/i.test(tag.raw)) { location.replace(`design.html${location.hash}`); return; }
   const id = resolve(state.index, tag?.raw) || 'overview';
+  // an NFC tag's own link opens its tag page (index.html usually sends it there before this script loads)
+  if (state.byId.get(id)?.kind === 'nfc' && !new URLSearchParams(location.search).get('all')) {
+    const q = new URLSearchParams({ tag: id });
+    if (state.review) q.set('review', '1');
+    location.replace(`tag.html?${q}`);
+    return;
+  }
   const fromNfc = !!tag && id !== 'overview';
   select('overview', { push: false, instant: true, quiet: true });
   if (tag && !resolve(state.index, tag.raw)) toast(`Unknown tag "${esc(tag.raw)}" · showing the whole mine`);
@@ -101,7 +108,7 @@ async function boot() {
     setTimeout(showHint, 600);
   }
   if (!viewer) setTimeout(() => toast('3D is not available in this browser. Here is a picture of the model; every calculation still works.'), 500);
-  history.replaceState({ id }, '', urlFor(id, { review: state.review }));
+  history.replaceState({ id }, '', urlFor(id, { review: state.review, all: true }));
 }
 
 // ---------------------------------------------------------------- pins
@@ -163,7 +170,7 @@ function select(id, { push = true, instant = false, quiet = false } = {}) {
   scroll.innerHTML = nodeHTML(n, { prev, next, nodes: state.nodes, review: state.review });
   scroll.scrollTop = 0;
   document.title = n.kind === 'overview' ? 'Open Pit Project · 3D coal mine model' : `${n.title} · Open Pit Project`;
-  if (push) history.pushState({ id: n.id }, '', urlFor(n.id, { review: state.review }));
+  if (push) history.pushState({ id: n.id }, '', urlFor(n.id, { review: state.review, all: true }));
   if (state.machine) closeMachine({ relayout: false, restore: false });
   if (!desktop.matches && isOpen('playPanel')) closePlay({ relayout: false });   // phones: the sheet needs the space
   state.sheet = 'peek';

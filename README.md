@@ -1,6 +1,6 @@
 # Open Pit Project · NFC 3D web app
 
-Interactive companion to the 3D-printed model of an open-pit coal mine (course "Open-pit mining technology", independent work 1 and 2). Hold a phone to one of the four NFC pads on the printed model and this site opens with the camera flying to that part of the mine, plus a card that explains it and shows the team's calculations (tootsoo) with formulas, inputs, units and results.
+Interactive companion to the 3D-printed model of an open-pit coal mine (course "Open-pit mining technology", independent work 1 and 2). Hold a phone to one of the four NFC pads on the printed model and that pad's own page opens (`tag.html`): the process on the 3D model with its machines working, its technological schematic in 3D, then the team's calculations (tootsoo) with formulas, inputs, units and results, and links to the other three tags. The whole-mine app (`index.html`) shows every process on one model.
 
 On screen the printed mine comes to life like the team's presentation model: dump trucks drive the printed roads, excavators load them, the dragline casts spoil and dozers push at the dump crest. The printed shape itself is never changed. Machines are drawn about twice their real size so they can be seen.
 
@@ -29,8 +29,9 @@ Two ways to play with it:
 | `data/nodes.json` | All content: one entry per stop with its tag ID, pin position, camera view, zone (mesh) names, English text and every calculation with its workbook cell. |
 | `data/scene.json` | Where the moving machines, truck lanes, light towers, lamp wires and LED frame sit, measured on the print STL. |
 | `img/` | Team drawings (from the presentation), icons, social preview. |
-| `404.html` | Sends `/open-pit-nfc/<tag>` to `/open-pit-nfc/?tag=<tag>`. |
-| `src/` | App source: `main.js` (routing, pins, sheet, Try-it panel, machine cards), `viewer.js` (3D, tapping, following), `world.js` (machines, lights, time of day), `ui.js` (cards), `router.js`, `format.js`; `design.js` (the design walk-through) and `machines.js` (its machines at true size). |
+| `tag.html` | One page per NFC tag (`tag.html?tag=dig-load` and so on): the model, the tag's schematic(s) borrowed from `design.html`, the calculations. Built from `src/tagpage.js` into `app/tagpage.js`. |
+| `404.html` | Sends `/open-pit-nfc/<tag>` to the tag's page for the four NFC tags, else to `/open-pit-nfc/?tag=<tag>`. |
+| `src/` | App source: `main.js` (routing, pins, sheet, Try-it panel, machine cards), `viewer.js` (3D, tapping, following), `world.js` (machines, lights, time of day), `ui.js` (cards), `router.js`, `format.js`; `design.js` (the schematics walk-through) and `machines.js` (its machines at true size); `tagpage.js` (the NFC tag pages). |
 | `tools/build_data.py` | Rebuilds `data/nodes.json` from the workbook and re-checks every formula. |
 | `tools/build_model.py` | Rebuilds `model/open-pit.glb` from the print STL. |
 | `tools/build_scene.py` | Rebuilds `data/scene.json` from the print STL: truck lanes on the printed roads (clear of the light poles), machine and light positions. |
@@ -50,7 +51,7 @@ Two ways to play with it:
 | `road-upkeep` | Road maintenance (CAT 16M) | Stop C |
 | `lighting` | Mine lighting | Stop D |
 
-Open a stop with `?tag=<id>` (what the tags use) or `#<id>`. Aliases such as `?tag=2` or `?tag=nfc-2` also work. Tapping a pin, a zone on the model or a pad on the 3D rail opens the same stop and updates the address, so any view can be shared.
+Open a stop with `?tag=<id>` (what the tags use) or `#<id>`. Aliases such as `?tag=2` or `?tag=nfc-2` also work. For the four NFC tags these addresses open the tag's own page (`tag.html`); add `&all=1` to open the stop in the whole-mine app instead (its own links carry `all=1`, and its Copy link button gives the tag's address). Tapping a pin, a zone on the model or a pad on the 3D rail opens the same stop and updates the address, so any view can be shared.
 
 ## How the content is built
 

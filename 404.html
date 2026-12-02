@@ -14,6 +14,9 @@
     var tag = parts[parts.length - 1].replace(/\.html?$/i, '');
     if (base === location.pathname) return;                     // never redirect to the same address
     if (/^(design|drawings?|op-?ashig|schem(e|es|atics?)|sxem)$/i.test(tag)) { location.replace(base + 'design.html' + location.hash); return; }   // the schematics walk-through
+    // an NFC tag's id or number opens that tag's page; anything else opens the whole-mine app at that stop
+    var nfc = { 'dig-load': 1, '1': 'dig-load', 'dragline': 1, '2': 'dragline', 'haulage': 1, '3': 'haulage', 'dumping': 1, '4': 'dumping' }[tag.toLowerCase()];
+    if (nfc) { location.replace(base + 'tag.html?tag=' + (nfc === 1 ? tag.toLowerCase() : nfc)); return; }
     location.replace(base + '?tag=' + encodeURIComponent(tag) + location.hash);
   })();
 </script>
