@@ -8,6 +8,7 @@ import {
   PerspectiveCamera, PlaneGeometry, Plane, Scene, SRGBColorSpace, Vector3, WebGLRenderer, CylinderGeometry, BoxGeometry, Points,
   PointsMaterial,
 } from 'three';
+import { t, translateDom, translateHead, langSwitch } from './i18n.js';
 import { MAT, makeTruck, makeShovel, SHOVEL_POSE, makeDozer, makeGrader, makeLV, makeDragline, orientRope } from './machines.js';
 
 const $ = (id) => document.getElementById(id);
@@ -979,7 +980,7 @@ function bindViewer() {
     ov.hidden = false;
     document.body.classList.add('viewing');
     $('vClose').focus();
-    stage.innerHTML = '<p class="v-wait">Loading the drawing…</p>';
+    stage.innerHTML = `<p class="v-wait">${t('Loading the drawing…')}</p>`;
     try {
       stage.innerHTML = await sheetText(src);
       svg = stage.querySelector('svg');
@@ -989,7 +990,7 @@ function bindViewer() {
       svg.removeAttribute('width'); svg.removeAttribute('height');
       svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', title);
       fit();
-    } catch (e) { stage.innerHTML = '<p class="v-wait">The drawing could not be loaded.</p>'; }
+    } catch (e) { stage.innerHTML = `<p class="v-wait">${t('The drawing could not be loaded.')}</p>`; }
   };
   const close = () => { ov.hidden = true; document.body.classList.remove('viewing'); stage.innerHTML = ''; svg = null; };
   document.addEventListener('click', (e) => {
@@ -1029,6 +1030,9 @@ function bindViewer() {
 }
 
 async function boot() {
+  translateHead();
+  translateDom(document.body);
+  langSwitch(document.querySelector('.dtop .back-btn'));
   bindViewer();
   let data;
   try {

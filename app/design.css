@@ -115,3 +115,8 @@ body.no3d #model3d { display: none; }
   .paper { padding: 100px 28px 60px; }
   .paper-in { padding: 24px 26px 26px; }
 }
+@media (max-width: 599px) {
+  body.tagpage .dtop .brand { display: none; }      /* the home button goes to the whole mine too */
+  .dtop .lang-btn { min-width: 36px; padding: 0 7px; }
+  .dots.secs a { padding: 0 7px; font-size: 11.5px; }
+}

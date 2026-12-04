@@ -6,6 +6,7 @@
   "scripts": {
     "build": "esbuild src/main.js --bundle --minify --format=iife --target=es2020,safari15,chrome90,firefox90 --outfile=app/app.js --legal-comments=none && esbuild src/design.js --bundle --minify --format=iife --target=es2020,safari15,chrome90,firefox90 --outfile=app/design.js --legal-comments=none && esbuild src/tagpage.js --bundle --minify --format=iife --target=es2020,safari15,chrome90,firefox90 --outfile=app/tagpage.js --legal-comments=none",
     "data": "python3 tools/build_data.py",
+    "mn": "python3 tools/build_mn.py",
     "model": "python3 tools/build_model.py",
     "serve": "python3 -m http.server 8080",
     "design": "python3 tools/build_design.py"

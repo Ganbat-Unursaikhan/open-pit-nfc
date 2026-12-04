@@ -53,6 +53,14 @@ Two ways to play with it:
 
 Open a stop with `?tag=<id>` (what the tags use) or `#<id>`. Aliases such as `?tag=2` or `?tag=nfc-2` also work. For the four NFC tags these addresses open the tag's own page (`tag.html`); add `&all=1` to open the stop in the whole-mine app instead (its own links carry `all=1`, and its Copy link button gives the tag's address). Tapping a pin, a zone on the model or a pad on the 3D rail opens the same stop and updates the address, so any view can be shared.
 
+## English and Mongolian
+
+Every page opens in English and has an **МН** button at the top (**EN** to go back). The choice is remembered on that phone or computer. `?lang=mn` in any address opens it in Mongolian (for example `?tag=dragline&lang=mn`), and `?lang=en` in English; the NFC tags keep their English-first links.
+
+- Stop texts and calculations: `tools/build_mn.py` writes `data/nodes.mn.json` from `data/nodes.json` and the translations in `tools/mn/*.json` (`{"English": "Монгол"}`). `tools/build_data.py` runs it after every rebuild and lists any text still without a translation; that text stays in English on the site until a line is added. Units are converted there too (m → м, m³/h → м³/цаг, ₮ after the number).
+- Buttons, page text and the schematics walk-through: `src/mn-ui.json`, used by `t()` and `translateDom()` in `src/i18n.js`. Run `npm run build` after editing it.
+- Terms follow the team's workbook (dahij zasav alf.xlsx), the schematic sheets of op ashig.dwg (паспорт, дахин шидэлттэй схем, аюулыг харах зай) and Mongolia's open-pit safety rules: bench = **догол**, interburden and overburden = **хөрс**, internal dump = **дотоод овоолго**, rehandling = **дахин шидэлт**, the dragline's platform = **тавцан**, cut = **орл**, face = **мөргөцөг**, bucket = **утгуур**, safety bund = **хамгаалалтын далан**. The "From the team's presentation" lists quote the presentation's own Mongolian.
+
 ## How the content is built
 
 All numbers come from `il uurhai/tootsoo/dahij zasav alf.xlsx`. `tools/build_data.py` reads each input cell and each result cell, recomputes the result from the English formula, and stops if they differ. In the app every such card is marked **checked** and shows the sheet and cell of every value. When the team edits the workbook:
@@ -93,7 +101,7 @@ If a sheet's lines move a lot, check its chapter in `src/design.js`: the camera 
 
 ```bash
 npm install
-npm run build                  # writes app/app.js and app/design.js
+npm run build                  # writes app/app.js, app/design.js and app/tagpage.js
 npm run serve                  # http://localhost:8080
 ```
 

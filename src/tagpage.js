@@ -9,6 +9,7 @@ import { Tour, bindViewer, lerp, clamp, sstep, reduced } from './design.js';
 import { buildIndex, readTag, resolve } from './router.js';
 import { esc } from './format.js';
 import { keyFigures, groupsHTML, reviewHTML, designChapters } from './ui.js';
+import { t, MNL, dataUrl, translateDom, translateHead, langSwitch } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const review = new URLSearchParams(location.search).get('review') === '1';
@@ -19,34 +20,34 @@ const getJSON = async (u) => { const r = await fetch(u, { cache: 'no-cache' }); 
 function modelSteps(n) {
   const step = (i, html) => `<div class="step" data-ch="model" data-step="${i}"><div class="card">${html}</div></div>`;
   return `<section class="chapter" data-ch="model" id="model">
-    ${step(0, `<p class="kicker"><span class="num">${n.nfc}</span>NFC tag ${n.nfc} · ${esc(n.padText)}</p>
+    ${step(0, `<p class="kicker"><span class="num">${n.nfc}</span>${t('NFC tag {n}', { n: n.nfc })} · ${esc(n.padText)}</p>
       <h1>${esc(n.title)}</h1>
       <p class="mn">${esc(n.subtitle)}</p>
       ${keyFigures(n)}
-      <p class="scroll-hint" aria-hidden="true">Scroll ↓ the model, the schematic, the calculations</p>`)}
-    ${step(1, `<h3>What it is</h3><p>${esc(n.summary)}</p>`)}
-    ${step(2, `<h3>On the model</h3><p>${esc(n.onTheModel)}</p>`)}
-    ${step(3, `<h3>How it works</h3><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`)}
+      <p class="scroll-hint" aria-hidden="true">${t('Scroll ↓ the model, the schematic, the calculations')}</p>`)}
+    ${step(1, `<h3>${t('What it is')}</h3><p>${esc(n.summary)}</p>`)}
+    ${step(2, `<h3>${t('On the model')}</h3><p>${esc(n.onTheModel)}</p>`)}
+    ${step(3, `<h3>${t('How it works')}</h3><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>`)}
   </section>`;
 }
 
 function paperHTML(n, nodes) {
-  const team = n.teamContext ? `<section class="section"><h2>From the team's presentation</h2><div class="quote"><ul>${n.teamContext.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)} · translated from Mongolian</div></div></section>` : '';
-  const sources = n.sources?.length ? `<section class="section"><h2>Sources</h2><ul class="sources">${n.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : '';
+  const team = n.teamContext ? `<section class="section"><h2>${t("From the team's presentation")}</h2><div class="quote"><ul>${n.teamContext.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)}${t(' · translated from Mongolian')}</div></div></section>` : '';
+  const sources = n.sources?.length ? `<section class="section"><h2>${t('Sources')}</h2><ul class="sources">${n.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : '';
   const others = nodes.filter((m) => m.kind === 'nfc' && m.id !== n.id).map((m) => `
-    <a class="stop-card nfc" href="tag.html?tag=${esc(m.id)}${review ? '&review=1' : ''}"><span class="n">${m.nfc}</span><span><b>${esc(m.title)}</b><small>NFC tag ${m.nfc} · ${esc(m.subtitle)}</small></span><span class="go">›</span></a>`).join('');
+    <a class="stop-card nfc" href="tag.html?tag=${esc(m.id)}${review ? '&review=1' : ''}"><span class="n">${m.nfc}</span><span><b>${esc(m.title)}</b><small>${t('NFC tag {n}', { n: m.nfc })} · ${esc(m.subtitle)}</small></span><span class="go">›</span></a>`).join('');
   return `<section class="paper" data-ch="calcs" id="calcs">
     <div class="paper-in">
       <p class="kicker"><span class="num">${n.nfc}</span>${esc(n.title)}</p>
       ${groupsHTML(n)}
       ${team}${review ? reviewHTML(n) : ''}${sources}
-      <p class="foot">Every formula marked "checked" was re-computed from its input cells and matches the team workbook (dahij zasav alf.xlsx).</p>
+      <p class="foot">${t('Every formula marked "checked" was re-computed from its input cells and matches the team workbook (dahij zasav alf.xlsx).')}</p>
     </div>
     <div class="paper-in others" id="others">
-      <h2>Other processes</h2>
+      <h2>${t('Other processes')}</h2>
       <div class="stop-cards">${others}
-        <a class="stop-card" href="./?tag=${esc(n.id)}&amp;all=1"><span class="n">⌂</span><span><b>The whole mine in 3D</b><small>Every process, the machines and the lights on one model</small></span><span class="go">›</span></a>
-        <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>All six schematics in 3D</b><small>The technological schematics of op ashig.dwg, one by one</small></span><span class="go">›</span></a>
+        <a class="stop-card" href="./?tag=${esc(n.id)}&amp;all=1"><span class="n">⌂</span><span><b>${t('The whole mine in 3D')}</b><small>${t('Every process, the machines and the lights on one model')}</small></span><span class="go">›</span></a>
+        <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>${t('All six schematics in 3D')}</b><small>${t('The technological schematics of op ashig.dwg, one by one')}</small></span><span class="go">›</span></a>
       </div>
     </div>
   </section>`;
@@ -61,7 +62,8 @@ async function schematicChapters(ids) {
     return ids.map((id) => {
       const sec = doc.querySelector(`section.chapter[data-ch="${CSS.escape(id)}"]`);
       if (!sec) return '';
-      sec.querySelectorAll('.calc-link').forEach((a) => { a.setAttribute('href', '#calcs'); a.textContent = 'The calculations below ›'; });
+      sec.querySelectorAll('.calc-link').forEach((a) => { a.setAttribute('href', '#calcs'); a.textContent = t('The calculations below ›'); });
+      translateDom(sec);
       return sec.outerHTML;
     }).join('');
   } catch (e) {
@@ -225,19 +227,22 @@ function bindScroll({ model, tour, tourIds }) {
 
 // ------------------------------------------------------------------------------------------------ boot
 async function boot() {
-  const nodesP = getJSON('data/nodes.json');
+  translateHead();
+  translateDom(document.body);
+  langSwitch($('wholeMine'));
+  const nodesP = getJSON(dataUrl('data/nodes.json'));
   const designP = getJSON('data/design.json').catch(() => null);
   const sceneP = getJSON('data/scene.json').catch(() => null);
   let data;
-  try { data = await nodesP; } catch (e) { $('story').innerHTML = '<p class="fail">The page could not load its data. <a href="./">Open the whole mine</a>.</p>'; return; }
+  try { data = await nodesP; } catch (e) { $('story').innerHTML = `<p class="fail">${t('The page could not load its data.')} <a href="./">${t('Open the whole mine')}</a>.</p>`; return; }
   const index = buildIndex(data.nodes);
   const id = resolve(index, readTag()?.raw);
   const n = data.nodes.find((x) => x.id === id);
   if (!n || n.kind === 'overview') { location.replace('./'); return; }
   const overview = data.nodes.find((x) => x.kind === 'overview');
 
-  document.title = `${n.title} · NFC tag ${n.nfc ?? n.pin.label} · Open Pit Project`;
-  $('brandSub').textContent = `NFC tag ${n.nfc ?? n.pin.label} · ${n.title}`;
+  document.title = `${n.title} · ${t('NFC tag {n}', { n: n.nfc ?? n.pin.label })} · Open Pit Project`;
+  $('brandSub').textContent = `${t('NFC tag {n}', { n: n.nfc ?? n.pin.label })} · ${n.title}`;
   $('wholeMine').href = `./?tag=${encodeURIComponent(n.id)}&all=1`;
 
   // content: the model, the schematic(s), the calculations
@@ -246,8 +251,8 @@ async function boot() {
   const chapters = design ? design.chapters.filter((c) => ids.includes(c.id)) : [];
   const tourIds = ids.filter((c) => chapters.some((d) => d.id === c));
   $('story').innerHTML = modelSteps(n) + (await schematicChapters(tourIds)) + paperHTML(n, data.nodes);
-  const titles = { face: 'Schematic', dragline: 'Schematic', lanes: 'Lanes', sight: 'Sight', dump: 'Schematic', grader: 'Schematic' };
-  $('secs').innerHTML = `<a href="#model" data-ch="model">Model</a>${tourIds.map((c) => `<a href="#${c}" data-ch="${c}">${titles[c] || 'Schematic'}</a>`).join('')}<a href="#calcs" data-ch="calcs">Calculations</a>`;
+  const titles = { face: t('Schematic'), dragline: t('Schematic'), lanes: t('Lanes'), sight: t('Sight'), dump: t('Schematic'), grader: t('Schematic') };
+  $('secs').innerHTML = `<a href="#model" data-ch="model">${t('Model')}</a>${tourIds.map((c) => `<a href="#${c}" data-ch="${c}">${titles[c] || t('Schematic')}</a>`).join('')}<a href="#calcs" data-ch="calcs">${t('Calculations')}</a>`;
   bindViewer();
   document.body.classList.add('ready');
 

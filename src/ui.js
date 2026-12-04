@@ -1,5 +1,6 @@
 // Builds the HTML of the details sheet from one node of nodes.json.
 import { esc, math, refText } from './format.js';
+import { t } from './i18n.js';
 
 const ICON = {
   nfc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5a7 7 0 0 1 0 9M10 5a10.5 10.5 0 0 1 0 14M3 10a3.2 3.2 0 0 1 0 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -11,9 +12,9 @@ const ICON = {
 export { ICON };
 
 export function badgeHTML(n) {
-  if (n.kind === 'nfc') return `<span class="badge nfc"><span class="n">${n.nfc}</span>NFC tag ${n.nfc}</span>`;
+  if (n.kind === 'nfc') return `<span class="badge nfc"><span class="n">${n.nfc}</span>${t('NFC tag {n}', { n: n.nfc })}</span>`;
   if (n.kind === 'stop') return `<span class="badge"><span class="n">${esc(n.pin.label)}</span>${esc(n.badge)}</span>`;
-  return `<span class="badge">Overview</span>`;
+  return `<span class="badge">${t('Overview')}</span>`;
 }
 
 export function keyFigures(n) {
@@ -30,7 +31,7 @@ function calcHTML(c) {
   if (c.type === 'table') return tableHTML(c);
   const r = c.result;
   return `<div class="calc">
-    <h3>${esc(c.title)}${c.verified ? `<span class="verified" title="Re-computed from the input cells; matches the workbook">${ICON.check}checked</span>` : ''}</h3>
+    <h3>${esc(c.title)}${c.verified ? `<span class="verified" title="${t('Re-computed from the input cells; matches the workbook')}">${ICON.check}${t('checked')}</span>` : ''}</h3>
     <div class="formula">${math(c.formula)}</div>
     ${c.explain ? `<p class="explain">${esc(c.explain)}</p>` : ''}
     <table class="inputs"><tbody>${c.inputs.map(inputRow).join('')}</tbody></table>
@@ -42,7 +43,7 @@ function calcHTML(c) {
 }
 
 function tableHTML(t) {
-  const hlCol = t.columns.indexOf('Rank');
+  const hlCol = t.columns.findIndex((c) => c === 'Rank' || c === 'Эрэмбэ');
   const rows = t.rows.map((r) => `<tr${hlCol >= 0 && String(r[hlCol]) === '1' ? ' class="hl"' : ''}>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('');
   const refs = (t.refs || []).map(refText).join(', ');
   return `<div class="calc"><div class="tbl-title">${esc(t.title)}</div>
@@ -57,22 +58,22 @@ export function groupsHTML(n) {
     return `<details class="calc-group"${i === 0 ? ' open' : ''}><summary>${esc(g.group)}${count ? `<span class="count">${count}</span>` : ''}</summary>
       <div class="calc-body">${g.intro ? `<p class="calc-intro">${esc(g.intro)}</p>` : ''}${g.items.map(calcHTML).join('')}</div></details>`;
   }).join('');
-  return `<section class="section" id="calcs"><h2>Calculations · tootsoo</h2>${groups}</section>`;
+  return `<section class="section" id="calcs"><h2>${t('Calculations · tootsoo')}</h2>${groups}</section>`;
 }
 
 export function stopCardsHTML(nodes, { exclude } = {}) {
   return `<div class="stop-cards">${nodes.filter((n) => n.kind !== 'overview' && n.id !== exclude).map((n) => `
     <button class="stop-card${n.kind === 'nfc' ? ' nfc' : ''}" type="button" data-go="${esc(n.id)}">
-      <span class="n">${esc(n.pin.label)}</span><span><b>${esc(n.title)}</b><small>${n.kind === 'nfc' ? `NFC tag ${n.nfc} · ` : ''}${esc(n.subtitle)}</small></span><span class="go">›</span>
+      <span class="n">${esc(n.pin.label)}</span><span><b>${esc(n.title)}</b><small>${n.kind === 'nfc' ? `${t('NFC tag {n}', { n: n.nfc })} · ` : ''}${esc(n.subtitle)}</small></span><span class="go">›</span>
     </button>`).join('')}</div>`;
 }
 
 export function reviewHTML(n) {
   if (!n.review?.length) return '';
-  const label = { fix: 'Fix', check: 'Check', minor: 'Minor' };
-  return `<section class="section review"><h2>Review notes · workbook audit</h2>
+  const label = { fix: t('Fix'), check: t('Check'), minor: t('Minor') };
+  return `<section class="section review"><h2>${t('Review notes · workbook audit')}</h2>
     <ul class="review-list">${n.review.map((r) => `<li class="lvl-${esc(r.level)}"><span>${label[r.level] || esc(r.level)}</span><p>${esc(r.text)}</p></li>`).join('')}</ul>
-    <p class="foot">Visible because the address has review=1. Visitors who scan the tags do not see this section.</p></section>`;
+    <p class="foot">${t('Visible because the address has review=1. Visitors who scan the tags do not see this section.')}</p></section>`;
 }
 
 // What the screen adds on top of the printed model
@@ -94,43 +95,44 @@ const DESIGN = {
 // the schematics walk-through chapters of a stop, in order (the tag pages show these)
 export function designChapters(id) { return (DESIGN[id] || []).map((d) => d[0]).filter(Boolean); }
 export { SCREEN_NOTE };
+export const screenNote = (id) => (SCREEN_NOTE[id] ? t(SCREEN_NOTE[id]) : '');
 
 export function designHTML(id) {
   const list = DESIGN[id];
   if (!list) return '';
-  return `<section class="section"><h2>${id === 'overview' ? 'Technological schematics' : 'Technological schematic'}</h2><div class="design-cards">${list.map(([ch, title, sub, img]) => `
+  return `<section class="section"><h2>${id === 'overview' ? t('Technological schematics') : t('Technological schematic')}</h2><div class="design-cards">${list.map(([ch, title, sub, img]) => `
     <a class="design-card" href="design.html${ch ? `#${ch}` : ''}"><img src="img/design/${img || ch}.jpg" alt="" width="240" height="150" loading="lazy">
-      <span><b>${esc(title)}</b><small>${esc(sub)}</small><em>Walk through it in 3D ›</em></span></a>`).join('')}</div></section>`;
+      <span><b>${esc(t(title))}</b><small>${esc(t(sub))}</small><em>${t('Walk through it in 3D ›')}</em></span></a>`).join('')}</div></section>`;
 }
 
 export function nodeHTML(n, ctx) {
   const { prev, next, nodes, review } = ctx;
-  const team = n.teamContext ? `<section class="section"><h2>From the team's presentation</h2><div class="quote"><ul>${n.teamContext.items.map((t) => `<li>${esc(t)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)} · translated from Mongolian</div></div></section>` : '';
-  const figs = n.figures?.length ? `<section class="section"><h2>Drawings</h2>${n.figures.map((f) => `<figure><img src="${esc(f.src)}" width="${f.w}" height="${f.h}" loading="lazy" alt="${esc(f.caption)}"><figcaption>${esc(f.caption)}</figcaption></figure>`).join('')}</section>` : '';
-  const facts = n.facts?.length ? `<section class="section"><h2>The printed model</h2><dl class="facts">${n.facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>` : '';
-  const stops = n.kind === 'overview' ? `<section class="section"><h2>Explore the stops</h2>${stopCardsHTML(nodes)}</section>` : '';
+  const team = n.teamContext ? `<section class="section"><h2>${t("From the team's presentation")}</h2><div class="quote"><ul>${n.teamContext.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)}${t(' · translated from Mongolian')}</div></div></section>` : '';
+  const figs = n.figures?.length ? `<section class="section"><h2>${t('Drawings')}</h2>${n.figures.map((f) => `<figure><img src="${esc(f.src)}" width="${f.w}" height="${f.h}" loading="lazy" alt="${esc(f.caption)}"><figcaption>${esc(f.caption)}</figcaption></figure>`).join('')}</section>` : '';
+  const facts = n.facts?.length ? `<section class="section"><h2>${t('The printed model')}</h2><dl class="facts">${n.facts.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${esc(b)}</dd>`).join('')}</dl></section>` : '';
+  const stops = n.kind === 'overview' ? `<section class="section"><h2>${t('Explore the stops')}</h2>${stopCardsHTML(nodes)}</section>` : '';
   const nav = n.kind === 'overview' ? '' : `<div class="nav-row">
-      <button type="button" data-go="${esc(prev.id)}"><small>‹ Previous</small><b>${esc(prev.title)}</b></button>
-      <button type="button" class="next" data-go="${esc(next.id)}"><small>Next ›</small><b>${esc(next.title)}</b></button></div>`;
+      <button type="button" data-go="${esc(prev.id)}"><small>${t('‹ Previous')}</small><b>${esc(prev.title)}</b></button>
+      <button type="button" class="next" data-go="${esc(next.id)}"><small>${t('Next ›')}</small><b>${esc(next.title)}</b></button></div>`;
   return `
   <div class="peek-zone">
     <div class="card-head">
       <div class="titles">${badgeHTML(n)}<h1 class="title">${esc(n.title)}</h1><p class="subtitle">${esc(n.subtitle)}</p></div>
       <div class="head-actions">
-        <button type="button" data-act="copy" aria-label="Copy the link to this stop" title="Copy link">${ICON.link}</button>
-        ${n.kind === 'overview' ? '' : `<button type="button" data-go="overview" aria-label="Back to the whole mine" title="Whole mine">${ICON.close}</button>`}
+        <button type="button" data-act="copy" aria-label="${t('Copy the link to this stop')}" title="${t('Copy link')}">${ICON.link}</button>
+        ${n.kind === 'overview' ? '' : `<button type="button" data-go="overview" aria-label="${t('Back to the whole mine')}" title="${t('Whole mine')}">${ICON.close}</button>`}
       </div>
     </div>
     ${keyFigures(n)}
-    <div class="peek-cta"><button type="button" data-act="expand">${n.kind === 'overview' ? 'Read more' : 'How it works and the calculations'}</button></div>
+    <div class="peek-cta"><button type="button" data-act="expand">${n.kind === 'overview' ? t('Read more') : t('How it works and the calculations')}</button></div>
   </div>
   ${stops}
-  <section class="section"><h2>What it is</h2><p>${esc(n.summary)}</p></section>
-  <section class="section"><h2>How it works</h2><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
-  <section class="section"><h2>On the model</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}${SCREEN_NOTE[n.id] ? `<span class="screen-note">${SCREEN_NOTE[n.id]}</span>` : ''}</p></div></section>
+  <section class="section"><h2>${t('What it is')}</h2><p>${esc(n.summary)}</p></section>
+  <section class="section"><h2>${t('How it works')}</h2><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
+  <section class="section"><h2>${t('On the model')}</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}${SCREEN_NOTE[n.id] ? `<span class="screen-note">${screenNote(n.id)}</span>` : ''}</p></div></section>
   ${designHTML(n.id)}
   ${team}${figs}${groupsHTML(n)}${review ? reviewHTML(n) : ''}${facts}
-  ${n.sources?.length ? `<section class="section"><h2>Sources</h2><ul class="sources">${n.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
+  ${n.sources?.length ? `<section class="section"><h2>${t('Sources')}</h2><ul class="sources">${n.sources.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
   ${nav}
-  <p class="foot">Every formula marked "checked" was re-computed from its input cells and matches the team workbook. Values are taken from the workbook as the team wrote them.</p>`;
+  <p class="foot">${t('Every formula marked "checked" was re-computed from its input cells and matches the team workbook. Values are taken from the workbook as the team wrote them.')}</p>`;
 }

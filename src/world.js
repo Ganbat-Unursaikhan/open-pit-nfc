@@ -9,6 +9,7 @@ import {
   TubeGeometry, Vector3,
 } from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { t } from './i18n.js';
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -842,24 +843,24 @@ export class World {
     switch (it.kind) {
       case 'truck': case 'coalTruck': {
         const tk = it.truck;
-        if (!tk.route) return 'Being loaded by the excavator next to it';
-        const to = tk.kind === 'coal' ? 'the top of the ramp' : 'the dump';
-        if (tk.state === 'load') return `Being loaded · ${Math.round(tk.load * 100)} % full`;
-        if (tk.state === 'haul') return `Driving loaded to ${to}`;
-        if (tk.state === 'dump') return 'Tipping its load';
+        if (!tk.route) return t('Being loaded by the excavator next to it');
+        const to = tk.kind === 'coal' ? t('the top of the ramp') : t('the dump');
+        if (tk.state === 'load') return t('Being loaded · {p} % full', { p: Math.round(tk.load * 100) });
+        if (tk.state === 'haul') return t('Driving loaded to {to}', { to });
+        if (tk.state === 'dump') return t('Tipping its load');
         const waiting = tk.v < 0.5 && tk.x > tk.route.len - tk.route.gap * 30;
-        return waiting ? 'Waiting in line at the excavator' : 'Driving back empty';
+        return waiting ? t('Waiting in line at the excavator') : t('Driving back empty');
       }
       case 'shovel': case 'backhoe': {
         const e = it.shovel;
-        if (!e.route) return 'Loading the truck next to it';
-        return e.route.loading ? `Loading a truck · bucket ${e.pass} of 4` : 'Waiting for a truck';
+        if (!e.route) return t('Loading the truck next to it');
+        return e.route.loading ? t('Loading a truck · bucket {i} of 4', { i: e.pass }) : t('Waiting for a truck');
       }
-      case 'dragline': return this.DL.phase || 'Digging';
-      case 'dozer': return it.dozer.pushing ? 'Pushing rock over the edge of the dump' : 'Backing up for the next push';
-      case 'drill': return 'Drilling blast holes in the bench';
-      case 'tower': return night ? 'Lighting the work area' : 'Off in daylight';
-      case 'pole': return night ? 'Lamp on' : 'Lamp off in daylight';
+      case 'dragline': return t(this.DL.phase || 'Digging');
+      case 'dozer': return it.dozer.pushing ? t('Pushing rock over the edge of the dump') : t('Backing up for the next push');
+      case 'drill': return t('Drilling blast holes in the bench');
+      case 'tower': return night ? t('Lighting the work area') : t('Off in daylight');
+      case 'pole': return night ? t('Lamp on') : t('Lamp off in daylight');
       default: return '';
     }
   }
