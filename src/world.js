@@ -33,6 +33,9 @@ function part(geo, mat, x, y, z, parent, opts = {}) {
 }
 
 // Merge each group's still parts by material: far fewer draw calls, same look. Moving parts stay in their own groups.
+// angle a turned by whole turns to lie within half a turn of ref, so a swing between them goes the short way
+const near = (a, ref) => a + Math.round((ref - a) / (2 * Math.PI)) * 2 * Math.PI;
+
 function bake(root) {
   const holders = [];
   root.traverse((o) => {
@@ -562,8 +565,9 @@ export class World {
   dragline() {
     const d = this.data.dragline, K = this.k.dragline;
     const DL = (this.DL = { base: V(...d.base), dig0: V(...d.dig0), dig1: V(...d.dig1), dumpP: V(...d.dump), high: d.high, carry: d.carry });
+    DL.baseYaw = d.baseYaw || 0;                  // the tub and walking shoes stay put; the house turns on top of them
     const m = this.mat;
-    const g = new Group(); g.position.copy(DL.base); g.scale.setScalar(K); this.scene.add(g);
+    const g = new Group(); g.position.copy(DL.base); g.rotation.y = DL.baseYaw; g.scale.setScalar(K); this.scene.add(g);
     part(new CylinderGeometry(0.78, 0.82, 0.2, 32), m.dark, 0, 0.1, 0, g);
     part(box(1.8, 0.17, 0.4), m.dark, -0.1, 0.09, 0.98, g); part(box(1.8, 0.17, 0.4), m.dark, -0.1, 0.09, -0.98, g);
     const house = new Group(); house.position.y = 0.2; g.add(house); DL.house = house;
@@ -604,7 +608,7 @@ export class World {
     DL.hoist.castShadow = DL.drag.castShadow = true;
     this.scene.add(DL.hoist, DL.drag);
     const dir = (p) => Math.atan2(-(p.z - DL.base.z), p.x - DL.base.x);
-    DL.yawDig = dir(DL.dig0); DL.yawDump = dir(DL.dumpP);
+    DL.yawDig = dir(DL.dig0); DL.yawDump = near(dir(DL.dumpP), DL.yawDig);   // swing the short way
     DL.rDump = Math.hypot(DL.dumpP.x - DL.base.x, DL.dumpP.z - DL.base.z);
     DL.emitAcc = 0;
   }
@@ -624,13 +628,13 @@ export class World {
     const DL = this.DL, T = 14, p = time % T, b = this._b;
     const [rHi, yHi] = DL.high, [rCa, yCa] = DL.carry;
     const r0 = Math.hypot(DL.dig0.x - DL.base.x, DL.dig0.z - DL.base.z);
-    const a1 = Math.atan2(-(DL.dig1.z - DL.base.z), DL.dig1.x - DL.base.x), r1 = Math.hypot(DL.dig1.x - DL.base.x, DL.dig1.z - DL.base.z);
+    const a1 = near(Math.atan2(-(DL.dig1.z - DL.base.z), DL.dig1.x - DL.base.x), DL.yawDig), r1 = Math.hypot(DL.dig1.x - DL.base.x, DL.dig1.z - DL.base.z);
     let yaw, tilt = 0, fill = 0;
     DL.phase = p < 1.6 ? 'Lowering the empty bucket into the cut' : p < 5.6 ? 'Dragging the bucket through the rock'
       : p < 7.2 ? 'Lifting the full bucket' : p < 9.8 ? 'Swinging to the spoil pile' : p < 11 ? 'Dumping on the spoil pile' : 'Swinging back to dig';
     if (p < 1.6) { const u = sstep(p / 1.6); yaw = DL.yawDig; this.polar(yaw, lerp(rHi, r0, u), lerp(yHi, DL.dig0.y, u), b); }
     else if (p < 5.6) {
-      const u = sstep((p - 1.6) / 4); b.lerpVectors(DL.dig0, DL.dig1, u); yaw = Math.atan2(-(b.z - DL.base.z), b.x - DL.base.x); fill = (p - 1.6) / 4;
+      const u = sstep((p - 1.6) / 4); b.lerpVectors(DL.dig0, DL.dig1, u); yaw = near(Math.atan2(-(b.z - DL.base.z), b.x - DL.base.x), DL.yawDig); fill = (p - 1.6) / 4;
       if (Math.random() < 0.25) this.emit(this.PSpoil, b, 1, 6, V(0, 18, 0));
     } else if (p < 7.2) { const u = sstep((p - 5.6) / 1.6); yaw = a1; this.polar(yaw, lerp(r1, rCa, u), lerp(DL.dig1.y, yCa, u), b); fill = 1; }
     else if (p < 9.8) { const u = sstep((p - 7.2) / 2.6); yaw = lerp(a1, DL.yawDump, u); this.polar(yaw, lerp(rCa, DL.rDump, u), lerp(yCa, DL.dumpP.y, u), b); fill = 1; }
@@ -640,7 +644,7 @@ export class World {
       DL.emitAcc += dt * 70;
       while (DL.emitAcc > 1) { DL.emitAcc--; this.emit(this.PSpoil, b, 1, 14, V(-14, -6, 0)); }
     } else { const u = sstep((p - 11) / 3); yaw = lerp(DL.yawDump, DL.yawDig, u); this.polar(yaw, lerp(DL.rDump, rHi, u), lerp(DL.dumpP.y, yHi, u), b); tilt = 1.5 * (1 - Math.min(1, u * 3)); }
-    DL.house.rotation.y = yaw;
+    DL.house.rotation.y = yaw - DL.baseYaw;
     DL.bucket.position.copy(b);
     DL.bucket.rotation.set(0, yaw, tilt, 'YXZ');
     DL.load.visible = fill > 0.02;
@@ -785,7 +789,8 @@ export class World {
       out.push({ kind, lift, radius, ring, ...extra, pos: (o) => { o.copy(base()); o.y += lift; return o; } });
     for (const tk of this.trucks) add(tk.kind === 'coal' && tk.route ? 'coalTruck' : 'truck', () => tk.pos, 8, 16, 22, { truck: tk });
     for (const e of this.shovelList) add(e.kind, () => e.g.position, 14, 24, 34, { shovel: e });
-    add('dragline', () => this.DL.base, 30, 60, 80);
+    const KD = this.k.dragline;
+    add('dragline', () => this.DL.base, KD, Math.max(28, 2 * KD), Math.max(34, 2.7 * KD));
     for (const d of this.dozers) add('dozer', () => d.g.position, 8, 14, 22, { dozer: d });
     if (this.drillPos) add('drill', () => this.drillPos, 22, 22, 26);
     for (const t of this.towers) add('tower', () => t, 40, 18, 22);

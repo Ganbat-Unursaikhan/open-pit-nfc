@@ -77,7 +77,7 @@ export function reviewHTML(n) {
 
 // What the screen adds on top of the printed model
 const SCREEN_NOTE = {
-  overview: 'On screen, trucks, excavators, the dragline and dozers work on the printed roads and benches. They are drawn about twice their real size so you can see them. Tap a machine to see what it is doing. Try it, at the top, changes the time of day, the number of trucks and their speed.',
+  overview: 'On screen, trucks, excavators, the dragline and dozers work on the printed roads and benches. They are drawn about twice their real size so you can see them; the dragline is drawn at its real size so it fits on its printed pad. Tap a machine to see what it is doing. Try it, at the top, changes the time of day, the number of trucks and their speed.',
   haulage: 'On screen the trucks keep the workbook\'s loading, hauling and dumping times, only faster. Open Try it at the top to change the number of trucks or their speed: the trip time, output and cost are worked out again with the sheet\'s formulas, and the lines at the excavators grow or disappear.',
   lighting: 'This stop shows the model at night: the pole lamps, the glowing wire between the poles, the light towers and the LED strips under the truck lanes are lit. Try it, at the top, sets any time of day.',
 };

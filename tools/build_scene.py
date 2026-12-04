@@ -22,8 +22,9 @@ OUT = os.path.join(ROOT, "data", "scene.json")
 RES = 0.2                                         # grid cell on the print, mm (2.5 m)
 
 # Machine sizes: metres per unit of the machine models in src/world.js (same shapes as the team's presentation).
-# Machines are drawn about twice their real size so they can be seen on a 2.5 km model (the dragline: 39 m base, real 19.5 m).
-K = {"truck": 22, "shovel": 26, "dozer": 26, "drill": 26, "dragline": 24, "tower": 28}
+# Machines are drawn about twice their real size so they can be seen on a 2.5 km model. The dragline is drawn at its real size
+# (19.5 m base, 29 m over the shoes) because it has to fit on the printed dragline pad, whose flat top is about 39 x 26 m.
+K = {"truck": 22, "shovel": 26, "dozer": 26, "drill": 26, "dragline": 12, "tower": 28}
 LANE_OB, LANE_COAL = 13.5, 9.5                   # half the distance between the two lanes of a road, m
 TRUCK_HALF_W, POLE_R = 0.28 * K["truck"], 6.3     # wheel half-width of a truck; post radius of a printed light pole
 
@@ -271,14 +272,17 @@ def main():
             {"id": "bench-30", "color": "yellow", "pos": P(-250, -660), "dig": FACE_N, "truck": P(-275, -642), "truckYaw": 0, "spill": "coal", "period": 6.8},
             {"id": "bench-10", "color": "orange", "pos": P(380, -862), "dig": FACE_N, "truck": P(405, -845), "truckYaw": math.pi, "spill": "ob", "period": 6.6},
         ],
-        "dragline": {"base": P(-700, -425), "dig0": P(-640, -318, 1), "dig1": P(-655, -352, 1), "dump": P(-860, -230, 52),
-                     "boomDeg": 30, "boomLen": 270, "high": [230, -6], "carry": [170, 2]},
+        # on the printed dragline pad at the south end of the strip (flat top at -78 m, 34 m above the coal floor, as in the
+        # schematic): digs the -50 m bench on the working-bench side, swings about 90 degrees and casts onto the spoil rows on
+        # the rail side. The walking shoes are turned along the strip so they fit on the 26 m wide top. Boom 98 m at 30 degrees.
+        "dragline": {"base": P(-327, -300), "baseYaw": round(math.pi / 2, 4), "dig0": P(-390, -362, 1), "dig1": P(-369, -342, 1),
+                     "dump": P(-388, -239, 22), "boomDeg": 30, "boomLen": 98, "high": [86, -40], "carry": [62, -48]},
         "dozers": [{"a": P(-640, 58), "b": P(-640, 14)}, {"a": P(640, 58), "b": P(640, 14)}],
         "drill": {"pos": P(-520, -856), "yaw": 0, "holes": [P(x, z) for x in (-588, -572, -556, -540) for z in (-874, -862, -850, -838)]},
         "stockpile": {"pos": P(48, 570), "r": 30, "h": 26},
         "towers": [
             {"pos": P(-770, -440), "aim": P(-845, -470)}, {"pos": P(770, -440), "aim": P(845, -470)},
-            {"pos": P(-610, -398), "aim": P(-650, -330)}, {"pos": P(-60, -322), "aim": P(20, -330)},
+            {"pos": P(-430, -405), "aim": P(-345, -310)}, {"pos": P(-60, -322), "aim": P(20, -330)},
             {"pos": P(-720, 72), "aim": P(-590, 26)}, {"pos": P(720, 72), "aim": P(590, 26)},
         ],
         "poles": {"lampRadius": 10.6, "chains": []},
