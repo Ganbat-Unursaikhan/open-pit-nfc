@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PS5 browser check · Open Pit Simulator</title>
+<style>
+body{margin:0;background:#111;color:#eee;font:24px/1.4 system-ui,sans-serif;padding:5vh 6vw}
+h1{font-size:40px;margin:0 0 .5em}.row{display:flex;gap:1em;padding:.4em 0;border-bottom:1px solid #333}
+.k{width:12em;color:#aaa}.ok{color:#5d5}.bad{color:#f66}.warn{color:#fc4}
+a.btn{display:inline-block;margin-top:1em;padding:.6em 1.2em;background:#e8a317;color:#111;border-radius:8px;font-weight:700;text-decoration:none;font-size:30px}
+#log{font-family:monospace;font-size:20px;color:#9cf;white-space:pre-wrap;margin-top:.5em;min-height:3em}
+</style></head><body>
+<h1>PS5 хөтчийн шалгалт / browser check</h1>
+<p>Контроллерийн аль нэг товчийг дарж, стикийг хөдөлгөөд доорх мөрүүдийг хараарай. / Press any controller button and move a stick.</p>
+<div class="row"><span class="k">WebGL 2 (3D)</span><span id="gl"></span></div>
+<div class="row"><span class="k">Gamepad API</span><span id="gpapi"></span></div>
+<div class="row"><span class="k">Controller</span><span id="pad" class="warn">— not seen yet</span></div>
+<div class="row"><span class="k">Buttons / sticks</span><span id="state">—</span></div>
+<div class="row"><span class="k">Key events</span><span id="keys">—</span></div>
+<div class="row"><span class="k">Screen</span><span id="scr"></span></div>
+<div class="row"><span class="k">Browser</span><span id="ua" style="font-size:16px"></span></div>
+<div id="log"></div>
+<a class="btn" href="./">▶ Тоглоом эхлүүлэх / Start the game</a>
+<script>
+var $=function(i){return document.getElementById(i)};
+function set(i,t,c){var e=$(i);e.textContent=t;e.className=c||''}
+var c=document.createElement('canvas'),g2=null;try{g2=c.getContext('webgl2')}catch(e){}
+set('gl',g2?'yes':'NO – the 3D game cannot run in this browser',g2?'ok':'bad');
+var has=!!navigator.getGamepads;set('gpapi',has?'yes':'NO',has?'ok':'bad');
+$('scr').textContent=innerWidth+'×'+innerHeight+' @'+devicePixelRatio;$('ua').textContent=navigator.userAgent;
+var keys=[];addEventListener('keydown',function(e){keys.unshift((e.key||'?')+' / '+(e.code||'(no code)')+' / '+e.keyCode);keys=keys.slice(0,4);set('keys',keys.join('   |   '),'ok')});
+addEventListener('gamepadconnected',function(e){$('log').textContent+='gamepadconnected: '+e.gamepad.id+'\n'});
+function loop(){var ps=has?navigator.getGamepads():[],p=null;for(var i=0;i<ps.length;i++)if(ps[i]&&ps[i].connected){p=ps[i];break}
+if(p){set('pad',p.id+'  (mapping: '+(p.mapping||'none')+')','ok');var b=[];for(var j=0;j<p.buttons.length;j++)if(p.buttons[j].pressed||p.buttons[j].value>0.1)b.push(j);
+set('state','pressed: ['+b.join(',')+']  axes: '+Array.prototype.map.call(p.axes,function(a){return a.toFixed(2)}).join(' '),'ok')}
+requestAnimationFrame(loop)}loop();
+</script></body></html>

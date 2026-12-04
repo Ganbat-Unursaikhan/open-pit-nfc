@@ -15,6 +15,11 @@ Two ways to play with it:
 - **Schematics walk-through:** `https://ganbat-unursaikhan.github.io/open-pit-nfc/design.html` (one chapter per sheet: `#face`, `#dragline`, `#lanes`, `#sight`, `#dump`, `#grader`)
 - **Tag links and deployment steps:** [NFC_LINKS.md](NFC_LINKS.md)
 
+## Game
+
+The mining game (three mini-games, controller or keyboard) is in [`game/`](game/):
+https://ganbat-unursaikhan.github.io/open-pit-nfc/game/ ([PS5 browser check](https://ganbat-unursaikhan.github.io/open-pit-nfc/game/ps5-check.html)).
+
 ## What is in it
 
 | Path | What it is |
