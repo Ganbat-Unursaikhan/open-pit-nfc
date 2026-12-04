@@ -1,4 +1,5 @@
 // Small helpers that turn the plain-text formulas in nodes.json into readable HTML.
+import { t } from './i18n.js';
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // "Q_h = 3600 · E^(1/3)" -> Q<sub>h</sub> = 3600 · E<sup>1/3</sup>
@@ -10,4 +11,4 @@ export function math(s) {
   return h;
 }
 
-export const refText = (r) => (r ? `${r.sheetEn} · ${r.cell}` : 'derived');
+export const refText = (r) => (r ? `${r.sheetEn} · ${r.cell}` : t('derived'));

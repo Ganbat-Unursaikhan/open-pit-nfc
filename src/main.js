@@ -5,6 +5,7 @@ import { World } from './world.js';
 import { nodeHTML, stopCardsHTML, ICON } from './ui.js';
 import { esc } from './format.js';
 import { buildIndex, readTag, resolve, urlFor } from './router.js';
+import { t, MNL, dataUrl, translateDom, translateHead, langSwitch } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
 const desktop = window.matchMedia('(min-width: 900px)');
@@ -22,8 +23,9 @@ function setProgress(f, msg) {
 }
 
 async function fetchData() {
-  const r = await fetch('data/nodes.json', { cache: 'no-cache' });
-  if (!r.ok) throw new Error(`data/nodes.json: HTTP ${r.status}`);
+  const u = dataUrl('data/nodes.json');
+  const r = await fetch(u, { cache: 'no-cache' });
+  if (!r.ok) throw new Error(`${u}: HTTP ${r.status}`);
   return r.json();
 }
 
@@ -34,6 +36,9 @@ async function fetchScene() {
 }
 
 async function boot() {
+  translateHead();
+  translateDom(document.body);
+  langSwitch(document.querySelector('.top-actions .compass'));
   let viewer = null;
   const dataP = fetchData();
   const sceneP = fetchScene().catch((e) => { console.warn('machines and lights unavailable', e); return null; });
@@ -68,7 +73,7 @@ async function boot() {
       await viewer.load(data.model.file, (f) => setProgress(f * 0.95));
     } catch (e) {
       console.error(e);
-      $('loaderMsg').textContent = 'The 3D model could not be loaded. The calculations still work below.';
+      $('loaderMsg').textContent = t('The 3D model could not be loaded. The calculations still work below.');
       $('loader').classList.add('error');
     }
     makePins();
@@ -79,7 +84,7 @@ async function boot() {
     viewer.on('resize', () => { layoutSheet(true); });
   } else {
     document.body.classList.add('no3d');
-    $('loaderMsg').textContent = 'This browser cannot show 3D (WebGL). The calculations still work.';
+    $('loaderMsg').textContent = t('This browser cannot show 3D (WebGL). The calculations still work.');
   }
 
   wireUI();
@@ -95,25 +100,25 @@ async function boot() {
   }
   const fromNfc = !!tag && id !== 'overview';
   select('overview', { push: false, instant: true, quiet: true });
-  if (tag && !resolve(state.index, tag.raw)) toast(`Unknown tag "${esc(tag.raw)}" · showing the whole mine`);
+  if (tag && !resolve(state.index, tag.raw)) toast(t('Unknown tag "{tag}" · showing the whole mine', { tag: esc(tag.raw) }));
   setProgress(1);
   setTimeout(() => $('loader').classList.add('done'), 150);
   if (fromNfc) {
     setTimeout(() => {
       select(id, { push: false });
       const n = state.byId.get(id);
-      toast(`${ICON.nfc}<span>${n.kind === 'nfc' ? `NFC tag ${n.nfc}` : esc(n.badge)} · <b>${esc(n.title)}</b></span>`);
+      toast(`${ICON.nfc}<span>${n.kind === 'nfc' ? t('NFC tag {n}', { n: n.nfc }) : esc(n.badge)} · <b>${esc(n.title)}</b></span>`);
     }, 450);
   } else if (viewer) {
     setTimeout(showHint, 600);
   }
-  if (!viewer) setTimeout(() => toast('3D is not available in this browser. Here is a picture of the model; every calculation still works.'), 500);
+  if (!viewer) setTimeout(() => toast(t('3D is not available in this browser. Here is a picture of the model; every calculation still works.')), 500);
   history.replaceState({ id }, '', urlFor(id, { review: state.review, all: true }));
 }
 
 // ---------------------------------------------------------------- pins
-const SHORT = { 'dig-load': 'Digging & loading', dragline: 'Dragline', haulage: 'Haulage', dumping: 'Internal dump', 'coal-seams': 'Coal seams',
-  'central-ramp': 'Central ramp', 'road-upkeep': 'Road upkeep', lighting: 'Lighting' };
+const SHORT = { 'dig-load': t('Digging & loading'), dragline: t('Dragline'), haulage: t('Haulage'), dumping: t('Internal dump'), 'coal-seams': t('Coal seams'),
+  'central-ramp': t('Central ramp'), 'road-upkeep': t('Road upkeep'), lighting: t('Lighting') };
 
 function makePins() {
   const box = $('pins');
@@ -125,7 +130,7 @@ function makePins() {
     el.type = 'button';
     el.className = `pin${n.kind === 'nfc' ? ' nfc' : ''}`;
     el.dataset.id = n.id;
-    el.setAttribute('aria-label', `${n.kind === 'nfc' ? `NFC tag ${n.nfc}` : n.badge}: ${n.title}`);
+    el.setAttribute('aria-label', `${n.kind === 'nfc' ? t('NFC tag {n}', { n: n.nfc }) : n.badge}: ${n.title}`);
     el.innerHTML = `<span class="dot"><b>${esc(n.pin.label)}</b></span><span class="label">${esc(n.pin.short || SHORT[n.id] || n.title)}</span>`;
     el.addEventListener('click', (e) => { e.stopPropagation(); select(n.id); });
     box.appendChild(el);
@@ -169,7 +174,7 @@ function select(id, { push = true, instant = false, quiet = false } = {}) {
   const scroll = $('sheetScroll');
   scroll.innerHTML = nodeHTML(n, { prev, next, nodes: state.nodes, review: state.review });
   scroll.scrollTop = 0;
-  document.title = n.kind === 'overview' ? 'Open Pit Project · 3D coal mine model' : `${n.title} · Open Pit Project`;
+  document.title = n.kind === 'overview' ? t('Open Pit Project · 3D coal mine model') : `${n.title} · Open Pit Project`;
   if (push) history.pushState({ id: n.id }, '', urlFor(n.id, { review: state.review, all: true }));
   if (state.machine) closeMachine({ relayout: false, restore: false });
   if (!desktop.matches && isOpen('playPanel')) closePlay({ relayout: false });   // phones: the sheet needs the space
@@ -316,12 +321,13 @@ function whatIf(N, f) {
 }
 
 const num = (v, d = 0) => v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const tg = (v) => (MNL ? `${v} ₮` : `₮${v}`);   // Mongolian writes the tögrög sign after the number
 const kfCell = (label, value, sub) => `<div><span>${esc(label)}</span><b>${esc(value)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 
 function hourText(h) {
   const hh = Math.floor(h) % 24, mm = Math.round((h - Math.floor(h)) * 60);
   const el = Math.sin(((h - 6) / 12) * Math.PI);                // same sun as the 3D view
-  const phase = el > 0.16 ? 'daylight' : el > -0.14 ? `${h < 12 ? 'dawn' : 'dusk'}${el < 0.01 ? ' · lights on' : ''}` : 'night · lights on';
+  const phase = el > 0.16 ? t('daylight') : el > -0.14 ? `${h < 12 ? t('dawn') : t('dusk')}${el < 0.01 ? ` · ${t('lights on')}` : ''}` : `${t('night')} · ${t('lights on')}`;
   return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')} · ${phase}`;
 }
 
@@ -341,21 +347,21 @@ function renderWhatIf() {
   [$('fleetIn'), $('speedIn')].forEach(fillTrack);
   const r = whatIf(N, f);
   if (!r) return;
-  $('fleetOut').textContent = `${N} trucks · ${r.perEx} per excavator`;
-  $('speedOut').textContent = `${Math.round(f * 100)} % · ${Math.round(r.vLoaded)} km/h loaded, ${Math.round(r.vEmpty)} empty`;
-  $('wiGrid').innerHTML = kfCell('Round trip', `${num(r.T / 60, 1)} min`, 'load to load')
-    + kfCell('Trucks can carry', `${num(r.Q)} m³/h`, 'sheet formula')
-    + kfCell('Excavators can fill', `${num(r.Qex)} m³/h`, `${r.nEx} excavators`)
-    + kfCell('Cost per m³', `₮${num(r.c)}`, `₮${num(r.Zh / 1e6, 2)} M an hour`);
+  $('fleetOut').textContent = t('{n} trucks · {p} per excavator', { n: N, p: r.perEx });
+  $('speedOut').textContent = t('{p} % · {a} km/h loaded, {b} empty', { p: Math.round(f * 100), a: Math.round(r.vLoaded), b: Math.round(r.vEmpty) });
+  $('wiGrid').innerHTML = kfCell(t('Round trip'), t('{v} min', { v: num(r.T / 60, 1) }), t('load to load'))
+    + kfCell(t('Trucks can carry'), t('{v} m³/h', { v: num(r.Q) }), t('sheet formula'))
+    + kfCell(t('Excavators can fill'), t('{v} m³/h', { v: num(r.Qex) }), t('{n} excavators', { n: r.nEx }))
+    + kfCell(t('Cost per m³'), tg(num(r.c)), t('₮{v} M an hour', { v: num(r.Zh / 1e6, 2) }));
   const ratio = r.perEx / r.need;
   let cls = 'ok', text;
   if (ratio > 1.03) {
     cls = 'wait';
-    text = `Trucks wait in line: ${r.perEx} per excavator, but one excavator keeps only ${num(r.need, 1)} busy. Watch the lines at the face shovels.`;
+    text = t('Trucks wait in line: {p} per excavator, but one excavator keeps only {k} busy. Watch the lines at the face shovels.', { p: r.perEx, k: num(r.need, 1) });
   } else if (ratio < 0.97) {
     cls = 'idle';
-    text = `Too few trucks: each excavator stands idle about ${Math.round((1 - ratio) * 100)} % of the time, waiting for a truck.`;
-  } else text = `Balanced: each excavator keeps its ${r.perEx} trucks busy with almost no line.`;
+    text = t('Too few trucks: each excavator stands idle about {p} % of the time, waiting for a truck.', { p: Math.round((1 - ratio) * 100) });
+  } else text = t('Balanced: each excavator keeps its {p} trucks busy with almost no line.', { p: r.perEx });
   const st = $('wiStatus');
   st.className = `wi-status ${cls}`;
   st.textContent = text;
@@ -364,9 +370,10 @@ function renderWhatIf() {
 function wiNoteText() {
   const R = state.world.routeList.find((x) => x.load !== 'coal');
   const lapse = R ? Math.round(1 / R.k) : 15;
-  if (!state.world.haul) return `On screen the machines work about ${lapse} times faster than real life.`;
+  if (!state.world.haul) return t('On screen the machines work about {x} times faster than real life.', { x: lapse });
   const r = whatIf(state.world.haul.results.N, 1);
-  return `Formulas from the Dump truck selection sheet (DUMP SONGOLT, cells L59–L65). The sheet's ${r.sheetN} trucks: ${num(r.need, 2)} trucks keep one excavator busy; with the ${Math.round((r.kRes - 1) * 100)} % reserve that is ${num(r.need * r.kRes, 2)}, rounded to ${r.sheetNe} per excavator, so a short line is planned. In the sheet's formula the cost per m³ does not change with the number of trucks, because the cost and the output both grow with every truck; trucks that wait in line add cost but carry nothing more. On screen the machines keep the sheet's loading, hauling and dumping times, about ${lapse} times faster than real life. Two of the three face shovels have a truck loop, each with a third of the fleet.`;
+  return t("Formulas from the Dump truck selection sheet (DUMP SONGOLT, cells L59–L65). The sheet's {n} trucks: {k} trucks keep one excavator busy; with the {res} % reserve that is {kr}, rounded to {ne} per excavator, so a short line is planned. In the sheet's formula the cost per m³ does not change with the number of trucks, because the cost and the output both grow with every truck; trucks that wait in line add cost but carry nothing more. On screen the machines keep the sheet's loading, hauling and dumping times, about {x} times faster than real life. Two of the three face shovels have a truck loop, each with a third of the fleet.",
+    { n: r.sheetN, k: num(r.need, 2), res: Math.round((r.kRes - 1) * 100), kr: num(r.need * r.kRes, 2), ne: r.sheetNe, x: lapse });
 }
 
 function openPlay({ focus = false, refit = true } = {}) {
@@ -399,7 +406,7 @@ function setPlayBtn(on) { $('playBtn').setAttribute('aria-expanded', String(on))
 
 function syncPause() {
   const w = state.world;
-  $('pauseBtn').textContent = w.reduced || w.paused ? 'Play' : 'Pause';
+  $('pauseBtn').textContent = w.reduced || w.paused ? t('Play') : t('Pause');
 }
 
 function resetPlay() {
@@ -471,7 +478,7 @@ const MACHINES = {
 
 function stopFigs(stopId, labels) {
   const kf = state.byId.get(stopId)?.keyFigures || [];
-  return (labels || []).map((l) => kf.find((k) => k.label === l)).filter(Boolean).map((k) => kfCell(k.label, k.value, k.sub)).join('');
+  return (labels || []).map((l) => kf.find((k) => (k.key || k.label) === l)).filter(Boolean).map((k) => kfCell(k.label, k.value, k.sub)).join('');
 }
 
 function openMachine(it) {
@@ -483,15 +490,15 @@ function openMachine(it) {
   w.select(it);
   const stop = state.byId.get(m.stop);
   $('mcDot').style.background = m.color;
-  $('mcTitle').textContent = m.title;
-  $('mcSub').textContent = it.truck && !it.truck.route ? `${m.sub.split(' · ')[0]} · being loaded at a bench` : m.sub;
-  $('mcLabel').textContent = m.title;
+  $('mcTitle').textContent = t(m.title);
+  $('mcSub').textContent = it.truck && !it.truck.route ? `${m.sub.split(' · ')[0]} · ${t('being loaded at a bench')}` : t(m.sub);
+  $('mcLabel').textContent = t(m.title);
   state.labelW = 0;
-  $('mcCalc').textContent = `${stop ? stop.title : 'Details'} ›`;
+  $('mcCalc').textContent = `${stop ? stop.title : t('Details')} ›`;
   $('mcCalc').dataset.stop = m.stop;
-  $('mcCalc').setAttribute('aria-label', `Open the ${stop ? stop.title : ''} stop`);
+  $('mcCalc').setAttribute('aria-label', t('Open the {s} stop', { s: stop ? stop.title : '' }));
   $('mcNote').hidden = !m.note;
-  $('mcNote').textContent = m.note || '';
+  $('mcNote').textContent = m.note ? t(m.note) : '';
   setZoomBtn();
   updateMachineCard(true);
   showPanel('machineCard');
@@ -518,28 +525,28 @@ function updateMachineCard(force = false) {
   if (!it) return;
   const m = MACHINES[it.kind];
   const stopped = w.reduced || w.paused;
-  const status = w.status(it) + (stopped && it.kind !== 'pole' && it.kind !== 'tower' ? ' · paused' : '');
+  const status = w.status(it) + (stopped && it.kind !== 'pole' && it.kind !== 'tower' ? ` · ${t('paused')}` : '');
   if ($('mcStatus').textContent !== status) $('mcStatus').textContent = status;
   $('machineCard').classList.toggle('paused', stopped);
   let figs;
   const r = whatIf(+$('fleetIn').value, +$('speedIn').value / 100);
   if ((it.kind === 'truck' || it.kind === 'coalTruck') && r) {
     const tk = it.truck, R = tk.route;
-    const load = kfCell('Load', `${Math.round(tk.load * r.bucketM3)} m³`, `${r.passes} buckets × ${num(r.bucketOne, 1)} m³`);
+    const load = kfCell(t('Load'), t('{v} m³', { v: Math.round(tk.load * r.bucketM3) }), t('{n} buckets × {v} m³', { n: r.passes, v: num(r.bucketOne, 1) }));
     if (it.kind === 'coalTruck') figs = load + stopFigs(m.stop, m.figs);
-    else if (!R) figs = load + kfCell('Round trip', `${num(r.T / 60, 1)} min`, 'on the haul road') + kfCell('Fleet', `${r.N} trucks`, `${r.perEx} per excavator`);
+    else if (!R) figs = load + kfCell(t('Round trip'), t('{v} min', { v: num(r.T / 60, 1) }), t('on the haul road')) + kfCell(t('Fleet'), t('{n} trucks', { n: r.N }), t('{p} per excavator', { p: r.perEx }));
     else {
       const loaded = tk.state === 'haul';
       const kmh = tk.state === 'haul' || tk.state === 'ret' ? (tk.v / R.v0) * (loaded ? r.vLoaded / r.f : r.vEmpty / r.f) : 0;
       const onLoop = w.trucks.filter((t) => t.route === R).length;
-      figs = kfCell('Speed', `${Math.round(kmh)} km/h`, loaded ? 'loaded' : tk.state === 'ret' ? 'empty' : 'stopped')
-        + load + kfCell('Round trip', `${num(r.T / 60, 1)} min`, 'sheet times, this speed')
-        + kfCell('On this loop', `${onLoop} trucks`, `one excavator keeps ${num(r.need, 1)} busy`);
+      figs = kfCell(t('Speed'), t('{v} km/h', { v: Math.round(kmh) }), loaded ? t('loaded') : tk.state === 'ret' ? t('empty') : t('stopped'))
+        + load + kfCell(t('Round trip'), t('{v} min', { v: num(r.T / 60, 1) }), t('sheet times, this speed'))
+        + kfCell(t('On this loop'), t('{n} trucks', { n: onLoop }), t('one excavator keeps {k} busy', { k: num(r.need, 1) }));
     }
   } else if ((it.kind === 'shovel' || it.kind === 'backhoe') && it.shovel.route) {
     const R = it.shovel.route;
     const line = w.trucks.filter((t) => t.route === R && t.state === 'ret' && t.v < 0.5 && t.x > R.len - R.gap * 30).length;
-    figs = kfCell('Trucks in line', String(line), R.loading ? 'one more is being loaded' : 'none at the bucket') + stopFigs(m.stop, m.figs);
+    figs = kfCell(t('Trucks in line'), String(line), R.loading ? t('one more is being loaded') : t('none at the bucket')) + stopFigs(m.stop, m.figs);
   } else figs = stopFigs(m.stop, m.figs);
   if (force || figs !== cardFigs) { $('mcFigs').innerHTML = figs; cardFigs = figs; }
   $('mcFigs').hidden = !figs;
@@ -590,7 +597,7 @@ function stopFollow() { state.following = false; state.viewer?.follow(null); set
 function setZoomBtn() {
   const it = state.machine, b = $('mcZoom');
   const moving = !!(it && it.truck && it.truck.route);
-  b.textContent = moving ? (state.following ? 'Stop following' : 'Follow') : 'Zoom in';
+  b.textContent = moving ? (state.following ? t('Stop following') : t('Follow')) : t('Zoom in');
 }
 
 // every drawn frame: compass, the label over the tapped machine and its card
@@ -665,9 +672,9 @@ function wireUI() {
 function openStops() {
   const nfc = state.nodes.filter((n) => n.kind === 'nfc');
   const other = state.nodes.filter((n) => n.kind === 'stop');
-  $('stopsList').innerHTML = `<p class="stops-sub">NFC tags on the rail</p>${stopCardsHTML(nfc)}<p class="stops-sub">More stops</p>${stopCardsHTML(other)}
-    <p class="stops-sub">Whole mine</p><div class="stop-cards"><button class="stop-card" type="button" data-go="overview"><span class="n">⌂</span><span><b>Overview</b><small>Mine plan, annual volumes and total cost</small></span><span class="go">›</span></button>
-    <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>Mining schematics in 3D</b><small>The six technological schematics, rebuilt in 3D</small></span><span class="go">›</span></a></div>`;
+  $('stopsList').innerHTML = `<p class="stops-sub">${t('NFC tags on the rail')}</p>${stopCardsHTML(nfc)}<p class="stops-sub">${t('More stops')}</p>${stopCardsHTML(other)}
+    <p class="stops-sub">${t('Whole mine')}</p><div class="stop-cards"><button class="stop-card" type="button" data-go="overview"><span class="n">⌂</span><span><b>${t('Overview')}</b><small>${t('Mine plan, annual volumes and total cost')}</small></span><span class="go">›</span></button>
+    <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>${t('Mining schematics in 3D')}</b><small>${t('The six technological schematics, rebuilt in 3D')}</small></span><span class="go">›</span></a></div>`;
   $('stopsMenu').hidden = false;
   $('stopsClose').focus();
 }
@@ -675,8 +682,8 @@ function closeStops() { $('stopsMenu').hidden = true; }
 
 async function copyLink() {
   const url = urlFor(state.current?.id || 'overview');
-  try { await navigator.clipboard.writeText(url); toast(`Link copied · <b>${esc(url.replace(/^https?:\/\//, ''))}</b>`); }
-  catch { prompt('Copy this link:', url); }
+  try { await navigator.clipboard.writeText(url); toast(`${t('Link copied')} · <b>${esc(url.replace(/^https?:\/\//, ''))}</b>`); }
+  catch { prompt(t('Copy this link:'), url); }
 }
 
 let toastTimer = 0;
@@ -701,6 +708,6 @@ function updateCompass() {
 
 boot().catch((e) => {
   console.error(e);
-  $('loaderMsg').textContent = `Something went wrong: ${e.message}`;
+  $('loaderMsg').textContent = `${t('Something went wrong')}: ${e.message}`;
   $('loader').classList.add('error');
 });

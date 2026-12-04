@@ -1173,6 +1173,9 @@ def main():
     with open(out, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
     print(f"wrote {out}: {len(nodes)} stops, {n_calc} formula cards ({n_ver} re-computed and matched to the workbook)")
+    # the Mongolian copy (data/nodes.mn.json) follows every rebuild
+    import build_mn
+    build_mn.main()
 
 if __name__ == "__main__":
     main()

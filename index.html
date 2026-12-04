@@ -17,7 +17,7 @@
     };
     for (var id in TAGS) {
       if (raw === id || TAGS[id].indexOf(raw) >= 0) {
-        location.replace('tag.html?tag=' + id + (q.get('review') === '1' ? '&review=1' : ''));
+        location.replace('tag.html?tag=' + id + (q.get('review') === '1' ? '&review=1' : '') + (q.get('lang') ? '&lang=' + encodeURIComponent(q.get('lang')) : ''));
         return;
       }
     }

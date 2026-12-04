@@ -403,3 +403,11 @@ table.data tr.hl td { background: #fff6e0; font-weight: 700; }
 .design-card small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .design-card em { display: block; font-style: normal; color: var(--amber-ink); font-weight: 700; font-size: 12.5px; margin-top: 4px; }
 a.stop-card { text-decoration: none; color: inherit; }
+
+/* language switch (EN / МН) */
+.lang-btn { padding: 0 10px; font-size: 13px; letter-spacing: .03em; color: var(--ink); }
+.dtop .lang-btn { flex: none; }
+html[lang="mn"] .sheet-mn { display: none; }
+.top-actions .icon-btn span, .dots.secs a { white-space: nowrap; }
+@media (max-width: 440px) { #stopsBtn span { display: none; } #stopsBtn { width: 40px; padding: 0; } }
+@media (max-width: 380px) { .topbar .brand > span { display: none; } }
