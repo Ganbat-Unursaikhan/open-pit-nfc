@@ -5,6 +5,9 @@ Three mining mini-games (haul truck, dragline, excavator loading) on the team's 
 - Play: https://ganbat-unursaikhan.github.io/open-pit-nfc/game/
 - PS5 browser check: https://ganbat-unursaikhan.github.io/open-pit-nfc/game/ps5-check.html
 
+Student project of the Open Pit Project team; not affiliated with or endorsed by Caterpillar Inc. (CAT model names only
+describe the machines).
+
 `index.html` is a generated single file (all code, the 3D model and the config are inside it). It is built from the
 game's source project (`open-pit-game`, `npm run build`); edit the source there, not this file.
 
