@@ -8,7 +8,7 @@ import { World } from './world.js';
 import { Tour, bindViewer, lerp, clamp, sstep, reduced } from './design.js';
 import { buildIndex, readTag, resolve } from './router.js';
 import { esc } from './format.js';
-import { keyFigures, groupsHTML, reviewHTML, designChapters } from './ui.js';
+import { keyFigures, groupsHTML, reviewHTML, designChapters, teamHTML } from './ui.js';
 import { t, MNL, dataUrl, translateDom, translateHead, langSwitch } from './i18n.js';
 
 const $ = (id) => document.getElementById(id);
@@ -50,6 +50,7 @@ function paperHTML(n, nodes) {
         <a class="stop-card" href="design.html"><span class="n">✎</span><span><b>${t('All six schematics in 3D')}</b><small>${t('The technological schematics of op ashig.dwg, one by one')}</small></span><span class="go">›</span></a>
       </div>
     </div>
+    <div class="paper-in team-in">${teamHTML()}</div>
   </section>`;
 }
 

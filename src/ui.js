@@ -1,6 +1,6 @@
 // Builds the HTML of the details sheet from one node of nodes.json.
 import { esc, math, refText } from './format.js';
-import { t } from './i18n.js';
+import { t, MNL } from './i18n.js';
 
 const ICON = {
   nfc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5a7 7 0 0 1 0 9M10 5a10.5 10.5 0 0 1 0 14M3 10a3.2 3.2 0 0 1 0 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -105,6 +105,20 @@ export function designHTML(id) {
       <span><b>${esc(t(title))}</b><small>${esc(t(sub))}</small><em>${t('Walk through it in 3D ›')}</em></span></a>`).join('')}</div></section>`;
 }
 
+// the team that made the project: Mongolian names in Mongolian, the usual Latin spelling in English
+export const TEAM = {
+  supervisor: ['Д.Ганзориг', 'D. Ganzorig'],
+  members: [['Ө.Ганбат', 'U. Ganbat', true], ['Г.Баярхүү', 'G. Bayarkhuu'], ['Т.Альфараби', 'T. Alfarabi'], ['С.Жанцанбал', 'S. Jantsanbal'],
+    ['А.Хосшагай', 'A. Khosshagai'], ['Ж.Энхтуул', 'J. Enkhtuul'], ['Э.Түмэнбилэг', 'E. Tumenbileg'], ['Б.Энхтуул', 'B. Enkhtuul'],
+    ['Б.Есүхэй', 'B. Yesukhei'], ['Б.Төгөлдөр', 'B. Tuguldur'], ['Ц.Мөнхочир', 'Ts. Munkhochir']],
+};
+const teamName = (m) => (MNL ? m[0] : m[1]);
+export function teamHTML() {
+  return `<section class="section team"><h2>${t('Team')}</h2>
+    <dl class="team-lead"><div><dt>${t('Supervisor')}</dt><dd>${esc(teamName(TEAM.supervisor))}</dd></div></dl>
+    <p class="team-k">${t('Team members')}</p><ul class="team-list">${TEAM.members.map((m) => `<li>${esc(teamName(m))}${m[2] ? ` <em>${t('(leader)')}</em>` : ''}</li>`).join('')}</ul></section>`;
+}
+
 export function nodeHTML(n, ctx) {
   const { prev, next, nodes, review } = ctx;
   const team = n.teamContext ? `<section class="section"><h2>${t("From the team's presentation")}</h2><div class="quote"><ul>${n.teamContext.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)}${t(' · translated from Mongolian')}</div></div></section>` : '';
@@ -126,7 +140,7 @@ export function nodeHTML(n, ctx) {
     ${keyFigures(n)}
     <div class="peek-cta"><button type="button" data-act="expand">${n.kind === 'overview' ? t('Read more') : t('How it works and the calculations')}</button></div>
   </div>
-  ${stops}
+  ${stops}${n.kind === 'overview' ? teamHTML() : ''}
   <section class="section"><h2>${t('What it is')}</h2><p>${esc(n.summary)}</p></section>
   <section class="section"><h2>${t('How it works')}</h2><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
   <section class="section"><h2>${t('On the model')}</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}${SCREEN_NOTE[n.id] ? `<span class="screen-note">${screenNote(n.id)}</span>` : ''}</p></div></section>
