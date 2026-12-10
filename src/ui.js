@@ -1,6 +1,6 @@
 // Builds the HTML of the details sheet from one node of nodes.json.
 import { esc, math, refText } from './format.js';
-import { t } from './i18n.js';
+import { t, MNL } from './i18n.js';
 
 const ICON = {
   nfc: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 7.5a7 7 0 0 1 0 9M10 5a10.5 10.5 0 0 1 0 14M3 10a3.2 3.2 0 0 1 0 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
@@ -105,16 +105,18 @@ export function designHTML(id) {
       <span><b>${esc(t(title))}</b><small>${esc(t(sub))}</small><em>${t('Walk through it in 3D ›')}</em></span></a>`).join('')}</div></section>`;
 }
 
-// the team that made the project (names stay in Mongolian in both languages)
+// the team that made the project: Mongolian names in Mongolian, the usual Latin spelling in English
 export const TEAM = {
-  supervisor: 'Д.Ганзориг',
-  leader: 'Ө.Ганбат',
-  members: ['Г.Баярхүү', 'Т.Альфараби', 'С.Жанцанбал', 'А.Хосшагай', 'Ж.Энхтуул', 'Э.Түмэнбилэг', 'Б.Энхтуул', 'Б.Есүхэй', 'Б.Төгөлдөр', 'Ц.Мөнхочир'],
+  supervisor: ['Д.Ганзориг', 'D. Ganzorig'],
+  members: [['Ө.Ганбат', 'U. Ganbat', true], ['Г.Баярхүү', 'G. Bayarkhuu'], ['Т.Альфараби', 'T. Alfarabi'], ['С.Жанцанбал', 'S. Jantsanbal'],
+    ['А.Хосшагай', 'A. Khosshagai'], ['Ж.Энхтуул', 'J. Enkhtuul'], ['Э.Түмэнбилэг', 'E. Tumenbileg'], ['Б.Энхтуул', 'B. Enkhtuul'],
+    ['Б.Есүхэй', 'B. Yesukhei'], ['Б.Төгөлдөр', 'B. Tuguldur'], ['Ц.Мөнхочир', 'Ts. Munkhochir']],
 };
+const teamName = (m) => (MNL ? m[0] : m[1]);
 export function teamHTML() {
   return `<section class="section team"><h2>${t('Team')}</h2>
-    <dl class="team-lead"><div><dt>${t('Supervisor')}</dt><dd>${esc(TEAM.supervisor)}</dd></div><div><dt>${t('Team leader')}</dt><dd>${esc(TEAM.leader)}</dd></div></dl>
-    <p class="team-k">${t('Team members')}</p><ul class="team-list">${TEAM.members.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></section>`;
+    <dl class="team-lead"><div><dt>${t('Supervisor')}</dt><dd>${esc(teamName(TEAM.supervisor))}</dd></div></dl>
+    <p class="team-k">${t('Team members')}</p><ul class="team-list">${TEAM.members.map((m) => `<li>${esc(teamName(m))}${m[2] ? ` <em>${t('(leader)')}</em>` : ''}</li>`).join('')}</ul></section>`;
 }
 
 export function nodeHTML(n, ctx) {

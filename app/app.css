@@ -420,3 +420,5 @@ html[lang="mn"] .sheet-mn { display: none; }
 .team-k { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
 .team-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 14px; font-size: 14.5px; }
 .team-credit span { font-weight: 600; }
+.team-credit i { font-style: normal; }
+.team-list em { font-style: normal; font-size: .85em; color: var(--muted); }
