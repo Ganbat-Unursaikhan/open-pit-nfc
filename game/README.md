@@ -1,6 +1,7 @@
 # Open Pit Simulator (game)
 
-Three mining mini-games (haul truck, dragline, excavator loading) on the team's open-pit coal mine.
+Three mining mini-games (haul truck, dragline, excavator loading) on the team's open-pit coal mine, and a two-player
+split-screen haul race (menu item 4: each player presses A on their own controller, or 1 / 2 on the keyboard).
 
 - Play: https://ganbat-unursaikhan.github.io/open-pit-nfc/game/
 - PS5 browser check: https://ganbat-unursaikhan.github.io/open-pit-nfc/game/ps5-check.html
