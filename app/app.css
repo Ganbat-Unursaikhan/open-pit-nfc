@@ -411,3 +411,12 @@ html[lang="mn"] .sheet-mn { display: none; }
 .top-actions .icon-btn span, .dots.secs a { white-space: nowrap; }
 @media (max-width: 440px) { #stopsBtn span { display: none; } #stopsBtn { width: 40px; padding: 0; } }
 @media (max-width: 380px) { .topbar .brand > span { display: none; } }
+
+/* team credits (overview sheet, NFC tag pages, schematics intro) */
+.team-lead { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 12px; }
+.team-lead div { margin: 0; }
+.team-lead dt { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.team-lead dd { margin: 2px 0 0; font-size: 17px; font-weight: 600; }
+.team-k { font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 6px; }
+.team-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 4px 14px; font-size: 14.5px; }
+.team-credit span { font-weight: 600; }

@@ -105,6 +105,18 @@ export function designHTML(id) {
       <span><b>${esc(t(title))}</b><small>${esc(t(sub))}</small><em>${t('Walk through it in 3D ›')}</em></span></a>`).join('')}</div></section>`;
 }
 
+// the team that made the project (names stay in Mongolian in both languages)
+export const TEAM = {
+  supervisor: 'Д.Ганзориг',
+  leader: 'Ө.Ганбат',
+  members: ['Г.Баярхүү', 'Т.Альфараби', 'С.Жанцанбал', 'А.Хосшагай', 'Ж.Энхтуул', 'Э.Түмэнбилэг', 'Б.Энхтуул', 'Б.Есүхэй', 'Б.Төгөлдөр', 'Ц.Мөнхочир'],
+};
+export function teamHTML() {
+  return `<section class="section team"><h2>${t('Team')}</h2>
+    <dl class="team-lead"><div><dt>${t('Supervisor')}</dt><dd>${esc(TEAM.supervisor)}</dd></div><div><dt>${t('Team leader')}</dt><dd>${esc(TEAM.leader)}</dd></div></dl>
+    <p class="team-k">${t('Team members')}</p><ul class="team-list">${TEAM.members.map((m) => `<li>${esc(m)}</li>`).join('')}</ul></section>`;
+}
+
 export function nodeHTML(n, ctx) {
   const { prev, next, nodes, review } = ctx;
   const team = n.teamContext ? `<section class="section"><h2>${t("From the team's presentation")}</h2><div class="quote"><ul>${n.teamContext.items.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="src">${esc(n.teamContext.source)}${t(' · translated from Mongolian')}</div></div></section>` : '';
@@ -126,7 +138,7 @@ export function nodeHTML(n, ctx) {
     ${keyFigures(n)}
     <div class="peek-cta"><button type="button" data-act="expand">${n.kind === 'overview' ? t('Read more') : t('How it works and the calculations')}</button></div>
   </div>
-  ${stops}
+  ${stops}${n.kind === 'overview' ? teamHTML() : ''}
   <section class="section"><h2>${t('What it is')}</h2><p>${esc(n.summary)}</p></section>
   <section class="section"><h2>${t('How it works')}</h2><ol class="steps">${n.howItWorks.map((s) => `<li>${esc(s)}</li>`).join('')}</ol></section>
   <section class="section"><h2>${t('On the model')}</h2><div class="on-model">${ICON.pin}<p>${esc(n.onTheModel)}${SCREEN_NOTE[n.id] ? `<span class="screen-note">${screenNote(n.id)}</span>` : ''}</p></div></section>
